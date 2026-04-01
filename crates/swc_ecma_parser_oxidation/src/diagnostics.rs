@@ -63,8 +63,10 @@ pub fn unexpected_token(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn private_identifier_in_property_name(name: &str, span: Span) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Private identifier '#{name}' is not allowed in property names"))
-        .with_label(span)
+    OxcDiagnostic::error(format!(
+        "Private identifier '#{name}' is not allowed in property names"
+    ))
+    .with_label(span)
 }
 
 #[cold]
@@ -134,12 +136,13 @@ pub fn expect_closing(
     span: Span,
     opening_span: Span,
 ) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Expected `{expected_closing}` but found `{actual}`")).with_labels(
-        [
-            span.primary_label(format!("`{expected_closing}` expected")),
-            opening_span.label("Opened here"),
-        ],
-    )
+    OxcDiagnostic::error(format!(
+        "Expected `{expected_closing}` but found `{actual}`"
+    ))
+    .with_labels([
+        span.primary_label(format!("`{expected_closing}` expected")),
+        opening_span.label("Opened here"),
+    ])
 }
 
 #[cold]
@@ -154,7 +157,9 @@ pub fn expect_closing_or_separator(
         "Expected `{expected_separator}` or `{expected_closing}` but found `{actual}`"
     ))
     .with_labels([
-        span.primary_label(format!("`{expected_separator}` or `{expected_closing}` expected")),
+        span.primary_label(format!(
+            "`{expected_separator}` or `{expected_closing}` expected"
+        )),
         opening_span.label("Opened here"),
     ])
 }
@@ -206,16 +211,20 @@ pub fn unterminated_string(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn reg_exp_flag(x0: char, span1: Span) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Unexpected flag {x0} in regular expression literal"))
-        .with_label(span1)
-        .with_help(format!("The allowed flags are `{REGEXP_FLAGS_LIST}`"))
+    OxcDiagnostic::error(format!(
+        "Unexpected flag {x0} in regular expression literal"
+    ))
+    .with_label(span1)
+    .with_help(format!("The allowed flags are `{REGEXP_FLAGS_LIST}`"))
 }
 
 #[cold]
 pub fn reg_exp_flag_twice(x0: char, span1: Span) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Flag {x0} is mentioned twice in regular expression literal"))
-        .with_label(span1)
-        .with_help("Remove the duplicated flag here")
+    OxcDiagnostic::error(format!(
+        "Flag {x0} is mentioned twice in regular expression literal"
+    ))
+    .with_label(span1)
+    .with_help("Remove the duplicated flag here")
 }
 
 #[cold]
@@ -225,8 +234,10 @@ pub fn unexpected_end(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn unexpected_jsx_end(span: Span, a: char, b: &str) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Unexpected token. Did you mean `{{'{a}'}}` or `&{b};`?"))
-        .with_label(span)
+    OxcDiagnostic::error(format!(
+        "Unexpected token. Did you mean `{{'{a}'}}` or `&{b};`?"
+    ))
+    .with_label(span)
 }
 
 #[cold]
@@ -363,7 +374,11 @@ pub fn required_element_cannot_follow_optional_element(
     span: Span,
     optional_span: Span,
 ) -> OxcDiagnostic {
-    ts_error("1257", "A required element cannot follow an optional element.").with_labels([
+    ts_error(
+        "1257",
+        "A required element cannot follow an optional element.",
+    )
+    .with_labels([
         span.label("Required element here"),
         optional_span.label("Optional element seen here"),
     ])
@@ -375,8 +390,10 @@ pub fn rest_element_cannot_follow_another_rest_element(
     seen_span: Span,
     span: Span,
 ) -> OxcDiagnostic {
-    ts_error("1265", "A rest element cannot follow another rest element.")
-        .with_labels([span.label("Second rest element here"), seen_span.label("First seen here")])
+    ts_error("1265", "A rest element cannot follow another rest element.").with_labels([
+        span.label("Second rest element here"),
+        seen_span.label("First seen here"),
+    ])
 }
 
 /// An optional element cannot follow a rest element. ts(1266)
@@ -516,9 +533,12 @@ pub fn constructor_async(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn optional_accessor_property(span: Span) -> OxcDiagnostic {
-    ts_error("1276", "An 'accessor' property cannot be declared optional.")
-        .with_label(span)
-        .with_help("Remove this `?`")
+    ts_error(
+        "1276",
+        "An 'accessor' property cannot be declared optional.",
+    )
+    .with_label(span)
+    .with_help("Remove this `?`")
 }
 
 #[cold]
@@ -536,15 +556,18 @@ pub fn optional_definite_property(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn identifier_async(x0: &str, span1: Span) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Cannot use `{x0}` as an identifier in an async context"))
-        .with_label(span1)
+    OxcDiagnostic::error(format!(
+        "Cannot use `{x0}` as an identifier in an async context"
+    ))
+    .with_label(span1)
 }
 
 #[cold]
 pub fn identifier_generator(x0: &str, span1: Span, looks_like_expression: bool) -> OxcDiagnostic {
-    let diagnostic =
-        OxcDiagnostic::error(format!("Cannot use `{x0}` as an identifier in a generator context"))
-            .with_label(span1);
+    let diagnostic = OxcDiagnostic::error(format!(
+        "Cannot use `{x0}` as an identifier in a generator context"
+    ))
+    .with_label(span1);
     if looks_like_expression {
         diagnostic.with_help(format!(
             "Wrap this in parentheses if you want to use a `{x0}` expression here"
@@ -574,13 +597,20 @@ pub fn constructor_generator(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn declare_constructor(span: Span) -> OxcDiagnostic {
-    ts_error("1031", "'declare' modifier cannot appear on a constructor declaration.")
-        .with_label(span)
+    ts_error(
+        "1031",
+        "'declare' modifier cannot appear on a constructor declaration.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn constructor_return_type(span: Span) -> OxcDiagnostic {
-    ts_error("1093", "Type annotation cannot appear on a constructor declaration.").with_label(span)
+    ts_error(
+        "1093",
+        "Type annotation cannot appear on a constructor declaration.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -596,14 +626,18 @@ pub fn export_lone_surrogate(span: Span) -> OxcDiagnostic {
 #[cold]
 pub fn export_named_string(x0: &str, x1: &str, span2: Span) -> OxcDiagnostic {
     OxcDiagnostic::error("A string literal cannot be used as an exported binding without `from`")
-        .with_help(format!("Did you mean `export {{ {x0} as {x1} }} from 'some-module'`?"))
+        .with_help(format!(
+            "Did you mean `export {{ {x0} as {x1} }} from 'some-module'`?"
+        ))
         .with_label(span2)
 }
 
 #[cold]
 pub fn export_reserved_word(x0: &str, x1: &str, span2: Span) -> OxcDiagnostic {
     OxcDiagnostic::error("A reserved word cannot be used as an exported binding without `from`")
-        .with_help(format!("Did you mean `export {{ {x0} as {x1} }} from 'some-module'`?"))
+        .with_help(format!(
+            "Did you mean `export {{ {x0} as {x1} }} from 'some-module'`?"
+        ))
         .with_label(span2)
 }
 
@@ -638,9 +672,12 @@ pub fn ts_constructor_this_parameter(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn ts_constructor_type_parameter(span: Span) -> OxcDiagnostic {
-    ts_error("1092", "Type parameters cannot appear on a constructor declaration")
-        .with_label(span)
-        .with_help("Instead, add type parameters to the class itself")
+    ts_error(
+        "1092",
+        "Type parameters cannot appear on a constructor declaration",
+    )
+    .with_label(span)
+    .with_help("Instead, add type parameters to the class itself")
 }
 
 #[cold]
@@ -664,8 +701,11 @@ pub fn ts_empty_type_argument_list(span: Span) -> OxcDiagnostic {
 pub fn ts_instantiation_expression_cannot_be_followed_by_property_access(
     span: Span,
 ) -> OxcDiagnostic {
-    ts_error("1477", "An instantiation expression cannot be followed by a property access.")
-        .with_label(span)
+    ts_error(
+        "1477",
+        "An instantiation expression cannot be followed by a property access.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -702,13 +742,20 @@ pub fn v8_intrinsic_spread_elem(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn a_set_accessor_cannot_have_a_return_type_annotation(span: Span) -> OxcDiagnostic {
-    ts_error("1095", "A 'set' accessor cannot have a return type annotation.").with_label(span)
+    ts_error(
+        "1095",
+        "A 'set' accessor cannot have a return type annotation.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn return_statement_only_in_function_body(span: Span) -> OxcDiagnostic {
-    ts_error("1108", "A 'return' statement can only be used within a function body.")
-        .with_label(span)
+    ts_error(
+        "1108",
+        "A 'return' statement can only be used within a function body.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -757,22 +804,31 @@ pub fn using_declaration_not_allowed_in_switch_bare_case(span: Span) -> OxcDiagn
 
 #[cold]
 pub fn using_declarations_not_allowed_in_ambient_contexts(span: Span) -> OxcDiagnostic {
-    ts_error("1545", "'using' declarations are not allowed in ambient contexts.").with_label(span)
+    ts_error(
+        "1545",
+        "'using' declarations are not allowed in ambient contexts.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn await_using_declarations_not_allowed_in_ambient_contexts(span: Span) -> OxcDiagnostic {
-    ts_error("1546", "'await using' declarations are not allowed in ambient contexts.")
-        .with_label(span)
+    ts_error(
+        "1546",
+        "'await using' declarations are not allowed in ambient contexts.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn jsx_element_no_match(span: Span, span1: Span, name: &str) -> OxcDiagnostic {
-    OxcDiagnostic::error(format!("Expected corresponding JSX closing tag for '{name}'."))
-        .with_labels([
-            span1.primary_label(format!("Expected `</{name}>`")),
-            span.label("Opened here"),
-        ])
+    OxcDiagnostic::error(format!(
+        "Expected corresponding JSX closing tag for '{name}'."
+    ))
+    .with_labels([
+        span1.primary_label(format!("Expected `</{name}>`")),
+        span.label("Opened here"),
+    ])
 }
 
 #[cold]
@@ -883,16 +939,22 @@ pub fn modifier_must_precede_other_modifier(
 ) -> OxcDiagnostic {
     ts_error(
         "1029",
-        format!("'{}' modifier must precede '{}' modifier.", modifier.kind, other_modifier),
+        format!(
+            "'{}' modifier must precede '{}' modifier.",
+            modifier.kind, other_modifier
+        ),
     )
     .with_label(modifier.span())
 }
 
 #[cold]
 pub fn modifier_already_seen(modifier: &Modifier) -> OxcDiagnostic {
-    ts_error("1030", format!("'{}' modifier already seen.", modifier.kind))
-        .with_label(modifier.span())
-        .with_help("Remove the duplicate modifier.")
+    ts_error(
+        "1030",
+        format!("'{}' modifier already seen.", modifier.kind),
+    )
+    .with_label(modifier.span())
+    .with_help("Remove the duplicate modifier.")
 }
 
 pub fn cannot_appear_on_class_elements(
@@ -901,7 +963,10 @@ pub fn cannot_appear_on_class_elements(
 ) -> OxcDiagnostic {
     ts_error(
         "1031",
-        format!("'{}' modifier cannot appear on class elements of this kind.", modifier.kind),
+        format!(
+            "'{}' modifier cannot appear on class elements of this kind.",
+            modifier.kind
+        ),
     )
     .with_label(modifier.span())
     .with_allowed_modifier_help(allowed)
@@ -911,9 +976,15 @@ pub fn cannot_appear_on_a_type_member(
     modifier: &Modifier,
     allowed: Option<ModifierKinds>,
 ) -> OxcDiagnostic {
-    ts_error("1070", format!("'{}' modifier cannot appear on a type member.", modifier.kind))
-        .with_label(modifier.span())
-        .with_allowed_modifier_help(allowed)
+    ts_error(
+        "1070",
+        format!(
+            "'{}' modifier cannot appear on a type member.",
+            modifier.kind
+        ),
+    )
+    .with_label(modifier.span())
+    .with_allowed_modifier_help(allowed)
 }
 
 #[cold]
@@ -921,14 +992,24 @@ pub fn cannot_appear_on_a_type_parameter(
     modifier: &Modifier,
     allowed: Option<ModifierKinds>,
 ) -> OxcDiagnostic {
-    ts_error("1273", format!("'{}' modifier cannot be used on a type parameter.", modifier.kind))
-        .with_label(modifier.span())
-        .with_allowed_modifier_help(allowed)
+    ts_error(
+        "1273",
+        format!(
+            "'{}' modifier cannot be used on a type parameter.",
+            modifier.kind
+        ),
+    )
+    .with_label(modifier.span())
+    .with_allowed_modifier_help(allowed)
 }
 
 #[cold]
 pub fn a_parameter_cannot_have_question_mark_and_initializer(span: Span) -> OxcDiagnostic {
-    ts_error("1015", "A parameter cannot have a question mark and an initializer.").with_label(span)
+    ts_error(
+        "1015",
+        "A parameter cannot have a question mark and an initializer.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -944,30 +1025,45 @@ pub fn cannot_appear_on_a_parameter(
     modifier: &Modifier,
     allowed: Option<ModifierKinds>,
 ) -> OxcDiagnostic {
-    ts_error("1090", format!("'{}' modifier cannot appear on a parameter.", modifier.kind))
-        .with_label(modifier.span())
-        .with_allowed_modifier_help(allowed)
+    ts_error(
+        "1090",
+        format!("'{}' modifier cannot appear on a parameter.", modifier.kind),
+    )
+    .with_label(modifier.span())
+    .with_allowed_modifier_help(allowed)
 }
 
 #[cold]
 pub fn parameter_property_cannot_be_binding_pattern(span: Span) -> OxcDiagnostic {
-    ts_error("1187", "A parameter property may not be declared using a binding pattern.")
-        .with_label(span)
+    ts_error(
+        "1187",
+        "A parameter property may not be declared using a binding pattern.",
+    )
+    .with_label(span)
 }
 
 pub fn cannot_appear_on_an_index_signature(
     modifier: &Modifier,
     allowed: Option<ModifierKinds>,
 ) -> OxcDiagnostic {
-    ts_error("1071", format!("'{}' modifier cannot appear on an index signature.", modifier.kind))
-        .with_label(modifier.span())
-        .with_allowed_modifier_help(allowed)
+    ts_error(
+        "1071",
+        format!(
+            "'{}' modifier cannot appear on an index signature.",
+            modifier.kind
+        ),
+    )
+    .with_label(modifier.span())
+    .with_allowed_modifier_help(allowed)
 }
 
 pub fn accessor_modifier(modifier: &Modifier, allowed: Option<ModifierKinds>) -> OxcDiagnostic {
     ts_error(
         "1243",
-        format!("'accessor' modifier cannot be used with '{}' modifier.", modifier.kind),
+        format!(
+            "'accessor' modifier cannot be used with '{}' modifier.",
+            modifier.kind
+        ),
     )
     .with_label(modifier.span())
     .with_allowed_modifier_help(allowed.map(|a| a.without(ModifierKind::Accessor)))
@@ -975,8 +1071,11 @@ pub fn accessor_modifier(modifier: &Modifier, allowed: Option<ModifierKinds>) ->
 
 #[cold]
 pub fn readonly_in_array_or_tuple_type(span: Span) -> OxcDiagnostic {
-    ts_error("1354", "'readonly' type modifier is only permitted on array and tuple literal types.")
-        .with_label(span)
+    ts_error(
+        "1354",
+        "'readonly' type modifier is only permitted on array and tuple literal types.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1015,7 +1114,11 @@ pub fn enum_member_cannot_have_numeric_name(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn index_signature_one_parameter(span: Span) -> OxcDiagnostic {
-    ts_error("1096", "An index signature must have exactly one parameter.").with_label(span)
+    ts_error(
+        "1096",
+        "An index signature must have exactly one parameter.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1028,20 +1131,29 @@ pub fn mixed_coalesce(span: Span) -> OxcDiagnostic {
 #[cold]
 pub fn unexpected_exponential(x0: &str, span1: Span) -> OxcDiagnostic {
     OxcDiagnostic::error("Unexpected exponentiation expression")
-        .with_help(format!("Wrap {x0} expression in parentheses to enforce operator precedence"))
+        .with_help(format!(
+            "Wrap {x0} expression in parentheses to enforce operator precedence"
+        ))
         .with_label(span1)
 }
 
 #[cold]
 pub fn import_equals_can_only_be_used_in_typescript_files(span: Span) -> OxcDiagnostic {
-    ts_error("8002", "'import ... =' can only be used in TypeScript files.")
-        .with_label(span)
-        .with_help("TypeScript transforms 'import ... =' to 'const ... ='")
+    ts_error(
+        "8002",
+        "'import ... =' can only be used in TypeScript files.",
+    )
+    .with_label(span)
+    .with_help("TypeScript transforms 'import ... =' to 'const ... ='")
 }
 
 #[cold]
 pub fn index_signature_question_mark(span: Span) -> OxcDiagnostic {
-    ts_error("1019", "An index signature parameter cannot have a question mark.").with_label(span)
+    ts_error(
+        "1019",
+        "An index signature parameter cannot have a question mark.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1093,21 +1205,30 @@ pub fn decorators_are_not_valid_here(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn decorator_on_overload(span: Span) -> OxcDiagnostic {
-    ts_error("1249", "A decorator can only decorate a method implementation, not an overload.")
-        .with_label(span)
-        .with_help("Move this after all the overloads")
+    ts_error(
+        "1249",
+        "A decorator can only decorate a method implementation, not an overload.",
+    )
+    .with_label(span)
+    .with_help("Move this after all the overloads")
 }
 
 #[cold]
 pub fn as_in_ts(span: Span) -> OxcDiagnostic {
-    ts_error("8016", "Type assertion expressions can only be used in TypeScript files.")
-        .with_label(span)
+    ts_error(
+        "8016",
+        "Type assertion expressions can only be used in TypeScript files.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn satisfies_in_ts(span: Span) -> OxcDiagnostic {
-    ts_error("8037", "Type satisfaction expressions can only be used in TypeScript files.")
-        .with_label(span)
+    ts_error(
+        "8037",
+        "Type satisfaction expressions can only be used in TypeScript files.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1130,19 +1251,30 @@ pub fn parameter_modifiers_in_ts(
     modifier: &Modifier,
     allowed: Option<ModifierKinds>,
 ) -> OxcDiagnostic {
-    ts_error("8012", "Parameter modifiers can only be used in TypeScript files.")
-        .with_label(modifier.span())
-        .with_allowed_modifier_help(allowed)
+    ts_error(
+        "8012",
+        "Parameter modifiers can only be used in TypeScript files.",
+    )
+    .with_label(modifier.span())
+    .with_allowed_modifier_help(allowed)
 }
 
 #[cold]
 pub fn implements_clause_in_ts(span: Span) -> OxcDiagnostic {
-    ts_error("8005", "'implements' clauses can only be used in TypeScript files.").with_label(span)
+    ts_error(
+        "8005",
+        "'implements' clauses can only be used in TypeScript files.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn implementation_in_ambient(span: Span) -> OxcDiagnostic {
-    ts_error("1183", "An implementation cannot be declared in ambient contexts.").with_label(span)
+    ts_error(
+        "1183",
+        "An implementation cannot be declared in ambient contexts.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1152,7 +1284,11 @@ pub fn initializers_not_allowed_in_ambient_contexts(span: Span) -> OxcDiagnostic
 
 #[cold]
 pub fn interface_implements(span: Span) -> OxcDiagnostic {
-    ts_error("1176", "Interface declaration cannot have 'implements' clause.").with_label(span)
+    ts_error(
+        "1176",
+        "Interface declaration cannot have 'implements' clause.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1166,9 +1302,12 @@ pub fn interface_extend(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn reg_exp_flag_u_and_v(span: Span) -> OxcDiagnostic {
-    ts_error("1502", "The 'u' and 'v' regular expression flags cannot be enabled at the same time")
-        .with_label(span)
-        .with_help("v flag enables additional syntax over u flag")
+    ts_error(
+        "1502",
+        "The 'u' and 'v' regular expression flags cannot be enabled at the same time",
+    )
+    .with_label(span)
+    .with_help("v flag enables additional syntax over u flag")
 }
 
 #[cold]
@@ -1200,12 +1339,20 @@ pub fn getter_parameters(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn setter_with_optional_parameter(span: Span) -> OxcDiagnostic {
-    ts_error("1051", "A 'set' accessor cannot have an optional parameter.").with_label(span)
+    ts_error(
+        "1051",
+        "A 'set' accessor cannot have an optional parameter.",
+    )
+    .with_label(span)
 }
 
 #[cold]
 pub fn accessor_cannot_have_this_parameter(span: Span) -> OxcDiagnostic {
-    ts_error("2784", "'get' and 'set' accessors cannot declare 'this' parameters.").with_label(span)
+    ts_error(
+        "2784",
+        "'get' and 'set' accessors cannot declare 'this' parameters.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1283,8 +1430,11 @@ pub fn identifier_expected_jsx_no_hyphen(span: Span) -> OxcDiagnostic {
 
 #[cold]
 pub fn jsx_attribute_value_empty_expression(span: Span) -> OxcDiagnostic {
-    ts_error("17000", "JSX attributes must only be assigned a non-empty 'expression'.")
-        .with_label(span)
+    ts_error(
+        "17000",
+        "JSX attributes must only be assigned a non-empty 'expression'.",
+    )
+    .with_label(span)
 }
 
 #[cold]
@@ -1297,13 +1447,21 @@ pub fn import_attribute_value_must_be_string_literal(span: Span) -> OxcDiagnosti
 // TS18058
 #[cold]
 pub fn default_import_not_allowed_in_defer(span: Span) -> OxcDiagnostic {
-    ts_error("18058", "Default imports are not allowed in a deferred import.").with_label(span)
+    ts_error(
+        "18058",
+        "Default imports are not allowed in a deferred import.",
+    )
+    .with_label(span)
 }
 
 // TS18059
 #[cold]
 pub fn named_import_not_allowed_in_defer(span: Span) -> OxcDiagnostic {
-    ts_error("18059", "Named imports are not allowed in a deferred import.").with_label(span)
+    ts_error(
+        "18059",
+        "Named imports are not allowed in a deferred import.",
+    )
+    .with_label(span)
 }
 
 #[cold]

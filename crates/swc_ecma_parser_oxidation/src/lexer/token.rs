@@ -92,15 +92,6 @@ impl Token {
         Span::new(self.start(), self.end())
     }
 
-    // `set_span` is only exposed as public API when `mutate_tokens` feature is enabled.
-    // Otherwise, it is only accessible within `lexer` module.
-    #[cfg(feature = "mutate_tokens")]
-    #[inline]
-    pub fn set_span(&mut self, span: Span) {
-        self.set_span_impl(span);
-    }
-
-    #[cfg(not(feature = "mutate_tokens"))]
     #[inline]
     #[allow(dead_code, clippy::allow_attributes)]
     pub(super) fn set_span(&mut self, span: Span) {
@@ -135,7 +126,10 @@ impl Token {
     #[inline]
     pub(super) fn set_end(&mut self, end: u32) {
         let start = self.start();
-        debug_assert!(end >= start, "Token end ({end}) cannot be less than start ({start})");
+        debug_assert!(
+            end >= start,
+            "Token end ({end}) cannot be less than start ({start})"
+        );
         self.0 &= !(END_MASK << END_SHIFT); // Clear current `end` bits
         self.0 |= u128::from(end) << END_SHIFT;
     }
@@ -148,15 +142,6 @@ impl Token {
         unsafe { mem::transmute::<u8, Kind>(((self.0 >> KIND_SHIFT) & KIND_MASK) as u8) }
     }
 
-    // `set_kind` is only exposed as public API when `mutate_tokens` feature is enabled.
-    // Otherwise, it is only accessible within `lexer` module.
-    #[cfg(feature = "mutate_tokens")]
-    #[inline]
-    pub fn set_kind(&mut self, kind: Kind) {
-        self.set_kind_impl(kind);
-    }
-
-    #[cfg(not(feature = "mutate_tokens"))]
     #[inline]
     pub(super) fn set_kind(&mut self, kind: Kind) {
         self.set_kind_impl(kind);
@@ -267,7 +252,11 @@ impl Token {
     #[inline(always)] // So `shift` is statically known
     unsafe fn read_bool(&self, shift: usize) -> bool {
         // Byte offset depends on endianness of the system
-        let offset = if cfg!(target_endian = "little") { shift / 8 } else { 15 - (shift / 8) };
+        let offset = if cfg!(target_endian = "little") {
+            shift / 8
+        } else {
+            15 - (shift / 8)
+        };
         // SAFETY: Caller guarantees `shift` points to valid `bool`.
         // This method borrows `Token`, so valid to read field via a reference - can't be aliased.
         unsafe {

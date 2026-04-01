@@ -1,7 +1,6 @@
 use cow_utils::CowUtils;
 use oxc_allocator::{Box, TakeIn, Vec};
 use oxc_ast::ast::*;
-#[cfg(feature = "regular_expression")]
 use oxc_regular_expression::ast::Pattern;
 use oxc_span::{GetSpan, Ident, Span, Str};
 use oxc_syntax::{
@@ -175,7 +174,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if let Expression::PrivateInExpression(private_in_expr) = right {
             return self.fatal_error(diagnostics::private_in_private(private_in_expr.span));
         }
-        self.ast.expression_private_in(self.end_span(lhs_span), left, right)
+        self.ast
+            .expression_private_in(self.end_span(lhs_span), left, right)
     }
 
     /// Section [Primary Expression](https://tc39.es/ecma262/#sec-primary-expression)
@@ -241,8 +241,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         let opening_span = self.cur_token().span();
         // Capture annotation flags before bumping `(` since bump resets them
-        let has_no_side_effects_comment =
-            self.lexer.trivia_builder.previous_token_has_no_side_effects_comment();
+        let has_no_side_effects_comment = self
+            .lexer
+            .trivia_builder
+            .previous_token_has_no_side_effects_comment();
         self.bump_any(); // `bump` `(`
         let expr_span = self.start_span();
         let (mut expressions, comma_span) = self.context(Context::In, Context::Decorator, |p| {
@@ -295,7 +297,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
 
         if self.options.preserve_parens {
-            self.ast.expression_parenthesized(self.end_span(span), expression)
+            self.ast
+                .expression_parenthesized(self.end_span(span), expression)
         } else {
             expression
         }
@@ -389,7 +392,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             _ => return self.unexpected(),
         };
         self.bump_any();
-        self.ast.numeric_literal(span, value, Some(Str::from(src)), base)
+        self.ast
+            .numeric_literal(span, value, Some(Str::from(src)), base)
     }
 
     pub(crate) fn parse_literal_bigint(&mut self) -> BigIntLiteral<'a> {
@@ -409,7 +413,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let value = parse_big_int(src, number_kind, has_separator, self.ast.allocator);
 
         self.bump_any();
-        self.ast.big_int_literal(span, value, Some(Str::from(raw)), base)
+        self.ast
+            .big_int_literal(span, value, Some(Str::from(raw)), base)
     }
 
     pub(crate) fn parse_literal_regexp(&mut self) -> RegExpLiteral<'a> {
@@ -426,28 +431,25 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.bump_any();
 
         // Parse pattern if options is enabled and also flags are valid
-        #[cfg(feature = "regular_expression")]
         let pattern = if self.options.parse_regular_expression && !flags_error {
             self.parse_regex_pattern(pattern_start, pattern_text, flags_start, flags_text)
         } else {
             None
         };
-        #[cfg(not(feature = "regular_expression"))]
-        let pattern = {
-            let _ = (flags_text, flags_error);
-            None
-        };
 
-        let pattern = RegExpPattern { text: Str::from(pattern_text), pattern };
+        let pattern = RegExpPattern {
+            text: Str::from(pattern_text),
+            pattern,
+        };
 
         if flags.contains(RegExpFlags::U | RegExpFlags::V) {
             self.error(diagnostics::reg_exp_flag_u_and_v(span));
         }
 
-        self.ast.reg_exp_literal(span, RegExp { pattern, flags }, Some(Str::from(raw)))
+        self.ast
+            .reg_exp_literal(span, RegExp { pattern, flags }, Some(Str::from(raw)))
     }
 
-    #[cfg(feature = "regular_expression")]
     fn parse_regex_pattern(
         &mut self,
         pattern_span_offset: u32,
@@ -460,7 +462,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.ast.allocator,
             pattern,
             Some(flags),
-            Options { pattern_span_offset, flags_span_offset },
+            Options {
+                pattern_span_offset,
+                flags_span_offset,
+            },
         )
         .parse()
         {
@@ -481,7 +486,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let value = self.cur_string();
         let lone_surrogates = self.cur_token().lone_surrogates();
         self.bump_any();
-        self.ast.string_literal_with_lone_surrogates(span, value, Some(raw), lone_surrogates)
+        self.ast
+            .string_literal_with_lone_surrogates(span, value, Some(raw), lone_surrogates)
     }
 
     /// Section [Array Expression](https://tc39.es/ecma262/#prod-ArrayLiteral)
@@ -502,7 +508,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             )
         });
         if let Some(comma_span) = comma_span {
-            self.state.trailing_commas.insert(span, self.end_span(comma_span));
+            self.state
+                .trailing_commas
+                .insert(span, self.end_span(comma_span));
         }
         self.expect(Kind::RBrack);
         self.ast.expression_array(self.end_span(span), elements)
@@ -520,7 +528,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     ///     ,
     ///    Elision ,
     pub(crate) fn parse_elision(&self) -> ArrayExpressionElement<'a> {
-        self.ast.array_expression_element_elision(self.cur_token().span())
+        self.ast
+            .array_expression_element_elision(self.cur_token().span())
     }
 
     /// Section [Template Literal](https://tc39.es/ecma262/#prod-TemplateLiteral)
@@ -569,7 +578,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             _ => unreachable!("parse_template_literal"),
         };
 
-        self.ast.template_literal(self.end_span(span), quasis, expressions)
+        self.ast
+            .template_literal(self.end_span(span), quasis, expressions)
     }
 
     pub(crate) fn parse_template_literal_expression(&mut self, tagged: bool) -> Expression<'a> {
@@ -594,7 +604,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if in_optional_chain {
             self.error(diagnostics::optional_chain_tagged_template(quasi.span));
         }
-        self.ast.expression_tagged_template(span, lhs, type_arguments, quasi)
+        self.ast
+            .expression_tagged_template(span, lhs, type_arguments, quasi)
     }
 
     pub(crate) fn parse_template_element(&mut self, tagged: bool) -> TemplateElement<'a> {
@@ -620,7 +631,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             // `cooked = None` when template literal has invalid escape sequence
             let cooked = self.cur_template_string().map(Str::from);
             if cooked.is_some() && raw.contains('\r') {
-                raw = self.ast.str(&raw.cow_replace("\r\n", "\n").cow_replace('\r', "\n"));
+                raw = self
+                    .ast
+                    .str(&raw.cow_replace("\r\n", "\n").cow_replace('\r', "\n"));
             }
             (cooked, self.cur_token().lone_surrogates())
         } else {
@@ -701,12 +714,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             )
         });
         self.expect(Kind::RParen);
-        self.ast.expression_v_8_intrinsic(self.end_span(span), name, arguments)
+        self.ast
+            .expression_v_8_intrinsic(self.end_span(span), name, arguments)
     }
 
     fn parse_v8_intrinsic_argument(&mut self) -> Argument<'a> {
         if self.at(Kind::Dot3) {
-            self.error(diagnostics::v8_intrinsic_spread_elem(self.cur_token().span()));
+            self.error(diagnostics::v8_intrinsic_spread_elem(
+                self.cur_token().span(),
+            ));
             Argument::SpreadElement(self.parse_spread_element())
         } else {
             Argument::from(self.parse_assignment_expression_or_higher())
@@ -740,14 +756,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         match expr {
             match_member_expression!(Expression) => {
                 let member_expr = expr.into_member_expression();
-                self.ast.expression_chain(span, ChainElement::from(member_expr))
+                self.ast
+                    .expression_chain(span, ChainElement::from(member_expr))
             }
-            Expression::CallExpression(e) => {
-                self.ast.expression_chain(span, ChainElement::CallExpression(e))
-            }
-            Expression::TSNonNullExpression(e) => {
-                self.ast.expression_chain(span, ChainElement::TSNonNullExpression(e))
-            }
+            Expression::CallExpression(e) => self
+                .ast
+                .expression_chain(span, ChainElement::CallExpression(e)),
+            Expression::TSNonNullExpression(e) => self
+                .ast
+                .expression_chain(span, ChainElement::TSNonNullExpression(e)),
             expr => expr,
         }
     }
@@ -868,7 +885,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
             if !question_dot && self.is_ts {
                 if !self.cur_token().is_on_new_line() && self.eat(Kind::Bang) {
-                    lhs = self.ast.expression_ts_non_null(self.end_span(lhs_span), lhs);
+                    lhs = self
+                        .ast
+                        .expression_ts_non_null(self.end_span(lhs_span), lhs);
                     continue;
                 }
 
@@ -913,7 +932,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             )
         } else {
             let ident = self.parse_identifier_name();
-            self.ast.member_expression_static(self.end_span(lhs_span), lhs, ident, optional)
+            self.ast
+                .member_expression_static(self.end_span(lhs_span), lhs, ident, optional)
         })
     }
 
@@ -929,7 +949,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.bump_any(); // advance `[`
         let property = self.context_add(Context::In, Self::parse_expr);
         self.expect(Kind::RBrack);
-        self.ast.member_expression_computed(self.end_span(lhs_span), lhs, property, optional).into()
+        self.ast
+            .member_expression_computed(self.end_span(lhs_span), lhs, property, optional)
+            .into()
     }
 
     /// [NewExpression](https://tc39.es/ecma262/#sec-new-operator)
@@ -940,7 +962,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if self.eat(Kind::Dot) {
             return if self.at(Kind::Target) {
                 let property = self.parse_keyword_identifier(Kind::Target);
-                self.ast.expression_meta_property(self.end_span(span), identifier, property)
+                self.ast
+                    .expression_meta_property(self.end_span(span), identifier, property)
             } else {
                 self.bump_any();
                 self.fatal_error(diagnostics::new_target(self.end_span(span)))
@@ -1006,7 +1029,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.error(diagnostics::new_optional_chain(span));
         }
 
-        self.ast.expression_new(span, callee, type_arguments, arguments)
+        self.ast
+            .expression_new(span, callee, type_arguments, arguments)
     }
 
     /// Section 13.3 Call Expression
@@ -1119,7 +1143,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.bump_any();
             let argument = self.parse_unary_expression_or_higher(lhs_span);
             let argument = SimpleAssignmentTarget::cover(argument, self);
-            return self.ast.expression_update(self.end_span(lhs_span), operator, true, argument);
+            return self
+                .ast
+                .expression_update(self.end_span(lhs_span), operator, true, argument);
         }
 
         if self.source_type.is_jsx() && self.at(Kind::LAngle) {
@@ -1134,7 +1160,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             let operator = map_update_operator(post_kind);
             self.bump_any();
             let lhs = SimpleAssignmentTarget::cover(lhs, self);
-            return self.ast.expression_update(self.end_span(span), operator, false, lhs);
+            return self
+                .ast
+                .expression_update(self.end_span(span), operator, false, lhs);
         }
         lhs
     }
@@ -1183,9 +1211,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if let Some(index) = pure_comment_index
             && !Self::set_pure_on_call_or_new_expr(&mut argument)
         {
-            self.lexer.trivia_builder.mark_pure_comment_not_applied(index);
+            self.lexer
+                .trivia_builder
+                .mark_pure_comment_not_applied(index);
         }
-        self.ast.expression_unary(self.end_span(span), operator, argument)
+        self.ast
+            .expression_unary(self.end_span(span), operator, argument)
     }
 
     pub(crate) fn parse_binary_expression_or_higher(
@@ -1199,8 +1230,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let lhs = if self.ctx.has_in() && self.at(Kind::PrivateIdentifier) {
             self.parse_private_in_expression(lhs_span, lhs_precedence)
         } else {
-            let has_pure_comment =
-                self.lexer.trivia_builder.previous_token_has_pure_comment().is_some();
+            let has_pure_comment = self
+                .lexer
+                .trivia_builder
+                .previous_token_has_pure_comment()
+                .is_some();
             let mut expr = self.parse_unary_expression_or_higher(lhs_span);
             if has_pure_comment {
                 Self::set_pure_on_call_or_new_expr(&mut expr);
@@ -1227,7 +1261,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             // This is needed for jsx `<div>=</div>` case
             let kind = self.re_lex_right_angle();
 
-            let Some(left_precedence) = kind_to_precedence(kind) else { break };
+            let Some(left_precedence) = kind_to_precedence(kind) else {
+                break;
+            };
 
             let stop = if left_precedence.is_right_associative() {
                 left_precedence < min_precedence
@@ -1337,7 +1373,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.expect_conditional_alternative(question_span);
         let alternate =
             self.parse_assignment_expression_or_higher_impl(allow_return_type_in_arrow_function);
-        self.ast.expression_conditional(self.end_span(lhs_span), lhs, consequent, alternate)
+        self.ast
+            .expression_conditional(self.end_span(lhs_span), lhs, consequent, alternate)
     }
 
     /// `AssignmentExpression`[In, Yield, Await] :
@@ -1351,8 +1388,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         &mut self,
         allow_return_type_in_arrow_function: bool,
     ) -> Expression<'a> {
-        let has_no_side_effects_comment =
-            self.lexer.trivia_builder.previous_token_has_no_side_effects_comment();
+        let has_no_side_effects_comment = self
+            .lexer
+            .trivia_builder
+            .previous_token_has_no_side_effects_comment();
         let pure_comment_index = self.lexer.trivia_builder.previous_token_has_pure_comment();
         // [+Yield] YieldExpression
         if self.is_yield_expression() {
@@ -1420,7 +1459,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if let Some(index) = pure_comment_index
             && !Self::set_pure_on_call_or_new_expr(&mut expr)
         {
-            self.lexer.trivia_builder.mark_pure_comment_not_applied(index);
+            self.lexer
+                .trivia_builder
+                .mark_pure_comment_not_applied(index);
         }
 
         if has_no_side_effects_comment {
@@ -1489,7 +1530,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         //    ArrayAssignmentPattern
         if let Some(span) = left_parenthesized_span {
             //  `({}) = x;`, `([]) = x;`
-            if matches!(lhs, Expression::ObjectExpression(_) | Expression::ArrayExpression(_)) {
+            if matches!(
+                lhs,
+                Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
+            ) {
                 self.error(diagnostics::invalid_assignment(span));
             }
         }
@@ -1497,7 +1541,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.bump_any();
         let right =
             self.parse_assignment_expression_or_higher_impl(allow_return_type_in_arrow_function);
-        self.ast.expression_assignment(self.end_span(span), operator, left, right)
+        self.ast
+            .expression_assignment(self.end_span(span), operator, left, right)
     }
 
     /// Section 13.16 Sequence Expression
@@ -1511,7 +1556,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             let expression = self.parse_assignment_expression_or_higher();
             expressions.push(expression);
         }
-        self.ast.expression_sequence(self.end_span(span), expressions)
+        self.ast
+            .expression_sequence(self.end_span(span), expressions)
     }
 
     /// Check if the current `await` token is unambiguously an await expression.

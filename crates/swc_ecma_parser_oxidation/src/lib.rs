@@ -78,12 +78,7 @@ mod ts;
 
 mod diagnostics;
 
-// Expose lexer only in benchmarks
-#[cfg(not(feature = "benchmarking"))]
 mod lexer;
-#[cfg(feature = "benchmarking")]
-#[doc(hidden)]
-pub mod lexer;
 
 use oxc_allocator::{Allocator, Box as ArenaBox, Dummy, Vec as ArenaVec};
 use oxc_ast::{
@@ -196,7 +191,6 @@ pub struct ParseOptions {
     /// Whether to parse regular expressions or not.
     ///
     /// Default: `false`
-    #[cfg(feature = "regular_expression")]
     pub parse_regular_expression: bool,
 
     /// Allow [`return`] statements outside of functions.
@@ -232,7 +226,6 @@ pub struct ParseOptions {
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            #[cfg(feature = "regular_expression")]
             parse_regular_expression: false,
             allow_return_outside_function: false,
             preserve_parens: true,
@@ -316,14 +309,6 @@ mod parser_parse {
     impl UniquePromise {
         #[inline]
         fn new() -> Self {
-            Self(())
-        }
-
-        /// Backdoor for tests/benchmarks to create a `UniquePromise` (see above).
-        /// This function must NOT be exposed outside of tests and benchmarks,
-        /// as it allows circumventing safety invariants of the parser.
-        #[cfg(any(test, feature = "benchmarking"))]
-        pub fn new_for_tests_and_benchmarks() -> Self {
             Self(())
         }
     }

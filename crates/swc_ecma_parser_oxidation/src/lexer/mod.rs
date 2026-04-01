@@ -166,26 +166,6 @@ impl<'a, C: Config> Lexer<'a, C> {
         }
     }
 
-    /// Backdoor to create a `Lexer` without holding a `UniquePromise`, for benchmarks.
-    /// This function must NOT be exposed in public API as it breaks safety invariants.
-    #[cfg(feature = "benchmarking")]
-    pub fn new_for_benchmarks(
-        allocator: &'a Allocator,
-        source_text: &'a str,
-        source_type: SourceType,
-        config: C,
-    ) -> Self {
-        let unique = UniquePromise::new_for_tests_and_benchmarks();
-        Self::new(allocator, source_text, source_type, config, unique)
-    }
-
-    /// Get errors.
-    /// Only used in benchmarks.
-    #[cfg(feature = "benchmarking")]
-    pub fn errors(&self) -> &[OxcDiagnostic] {
-        &self.errors
-    }
-
     /// Remaining string from `Source`
     pub fn remaining(&self) -> &'a str {
         self.source.remaining()
@@ -275,16 +255,6 @@ impl<'a, C: Config> Lexer<'a, C> {
         self.finish_next(kind)
     }
 
-    // This is a workaround for a problem where `next_token` is not inlined in lexer benchmark.
-    // Must be kept in sync with `next_token` above, and contain exactly the same code.
-    #[cfg(feature = "benchmarking")]
-    #[expect(clippy::inline_always)]
-    #[inline(always)]
-    pub fn next_token_for_benchmarks(&mut self) -> Token {
-        let kind = self.read_next_token();
-        self.finish_next(kind)
-    }
-
     #[inline]
     fn finish_next(&mut self, kind: Kind) -> Token {
         self.finish_next_inner(kind, FinishTokenMode::Push)
@@ -312,7 +282,9 @@ impl<'a, C: Config> Lexer<'a, C> {
                 }
                 FinishTokenMode::Replace => {
                     debug_assert!(
-                        self.tokens.last().is_some_and(|last| last.start() == token.start())
+                        self.tokens
+                            .last()
+                            .is_some_and(|last| last.start() == token.start())
                     );
                     let last = self.tokens.last_mut().unwrap();
                     *last = token;
