@@ -19,6 +19,23 @@ pub struct Schema {
     pub repr_sizes: HashMap<String, usize>,
 }
 
+impl Schema {
+    pub fn types_without_primitive(&self) -> impl Iterator<Item = &AstType> {
+        self.types.iter().filter(|ty| match ty {
+            AstType::Option(ast) => {
+                let inner_ty = &self.types[ast.inner_type_id];
+                !matches!(inner_ty, AstType::Primitive(_))
+            }
+            AstType::Vec(ast) => {
+                let inner_ty = &self.types[ast.inner_type_id];
+                !matches!(inner_ty, AstType::Primitive(_))
+            }
+            AstType::Primitive(_) => false,
+            _ => true,
+        })
+    }
+}
+
 #[derive(Debug)]
 pub enum AstType {
     Struct(AstStruct),

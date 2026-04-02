@@ -1,7 +1,7 @@
 use swc_core::atoms::Atom;
 use swc_experimental_ast_macros::ast;
 
-use crate::{Ast, GetSpan};
+use crate::Ast;
 
 #[ast]
 pub struct Ident {
@@ -22,13 +22,9 @@ pub struct PrivateName {
 #[ast]
 pub struct BindingIdent {
     id: Ident,
-    // pub type_ann: Option<Box<TsTypeAnn>>,
-}
 
-impl Ident {
-    pub fn into_binding(self, ast: &mut Ast) -> BindingIdent {
-        ast.binding_ident(self.span(ast), self)
-    }
+    // Typescript
+    type_ann: Option<TsTypeAnn>,
 }
 
 pub trait EsReserved {

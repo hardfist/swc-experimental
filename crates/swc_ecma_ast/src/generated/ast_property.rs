@@ -232,6 +232,18 @@ impl ModuleDecl {
         matches!(self, Self::ExportAll(_))
     }
     #[inline]
+    pub fn is_ts_import_equals(&self) -> bool {
+        matches!(self, Self::TsImportEquals(_))
+    }
+    #[inline]
+    pub fn is_ts_export_assignment(&self) -> bool {
+        matches!(self, Self::TsExportAssignment(_))
+    }
+    #[inline]
+    pub fn is_ts_namespace_export(&self) -> bool {
+        matches!(self, Self::TsNamespaceExport(_))
+    }
+    #[inline]
     pub fn as_import(self) -> Option<ImportDecl> {
         match self {
             Self::Import(it) => Some(it),
@@ -270,6 +282,27 @@ impl ModuleDecl {
     pub fn as_export_all(self) -> Option<ExportAll> {
         match self {
             Self::ExportAll(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_import_equals(self) -> Option<TsImportEqualsDecl> {
+        match self {
+            Self::TsImportEquals(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_export_assignment(self) -> Option<TsExportAssignment> {
+        match self {
+            Self::TsExportAssignment(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_namespace_export(self) -> Option<TsNamespaceExportDecl> {
+        match self {
+            Self::TsNamespaceExport(it) => Some(it),
             _ => None,
         }
     }
@@ -2749,6 +2782,22 @@ impl Decl {
         matches!(self, Self::Using(_))
     }
     #[inline]
+    pub fn is_ts_interface(&self) -> bool {
+        matches!(self, Self::TsInterface(_))
+    }
+    #[inline]
+    pub fn is_ts_type_alias(&self) -> bool {
+        matches!(self, Self::TsTypeAlias(_))
+    }
+    #[inline]
+    pub fn is_ts_enum(&self) -> bool {
+        matches!(self, Self::TsEnum(_))
+    }
+    #[inline]
+    pub fn is_ts_module(&self) -> bool {
+        matches!(self, Self::TsModule(_))
+    }
+    #[inline]
     pub fn as_class(self) -> Option<ClassDecl> {
         match self {
             Self::Class(it) => Some(it),
@@ -2773,6 +2822,34 @@ impl Decl {
     pub fn as_using(self) -> Option<UsingDecl> {
         match self {
             Self::Using(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_interface(self) -> Option<TsInterfaceDecl> {
+        match self {
+            Self::TsInterface(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_alias(self) -> Option<TsTypeAliasDecl> {
+        match self {
+            Self::TsTypeAlias(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_enum(self) -> Option<TsEnumDecl> {
+        match self {
+            Self::TsEnum(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_module(self) -> Option<TsModuleDecl> {
+        match self {
+            Self::TsModule(it) => Some(it),
             _ => None,
         }
     }
@@ -3072,6 +3149,11 @@ impl VarDecl {
 }
 impl VarDeclarator {
     #[inline]
+    pub fn definite(&self, ast: &crate::Ast) -> bool {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 255u32;
+        raw != 0
+    }
+    #[inline]
     pub fn name(&self, ast: &crate::Ast) -> Pat {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -3108,6 +3190,15 @@ impl VarDeclarator {
                 ast,
             )
         }
+    }
+    #[inline]
+    pub fn set_definite(&self, ast: &mut crate::Ast, definite: bool) {
+        let field_val: u32 = definite as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4294967040u32) | (field_val & 255u32)
+        };
     }
     #[inline]
     pub fn set_name(&self, ast: &mut crate::Ast, name: Pat) {
@@ -3352,6 +3443,30 @@ impl Expr {
         matches!(self, Self::Invalid(_))
     }
     #[inline]
+    pub fn is_ts_type_assertion(&self) -> bool {
+        matches!(self, Self::TsTypeAssertion(_))
+    }
+    #[inline]
+    pub fn is_ts_const_assertion(&self) -> bool {
+        matches!(self, Self::TsConstAssertion(_))
+    }
+    #[inline]
+    pub fn is_ts_non_null(&self) -> bool {
+        matches!(self, Self::TsNonNull(_))
+    }
+    #[inline]
+    pub fn is_ts_as(&self) -> bool {
+        matches!(self, Self::TsAs(_))
+    }
+    #[inline]
+    pub fn is_ts_instantiation(&self) -> bool {
+        matches!(self, Self::TsInstantiation(_))
+    }
+    #[inline]
+    pub fn is_ts_satisfies(&self) -> bool {
+        matches!(self, Self::TsSatisfies(_))
+    }
+    #[inline]
     pub fn as_this(self) -> Option<ThisExpr> {
         match self {
             Self::This(it) => Some(it),
@@ -3572,6 +3687,48 @@ impl Expr {
     pub fn as_invalid(self) -> Option<Invalid> {
         match self {
             Self::Invalid(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_assertion(self) -> Option<TsTypeAssertion> {
+        match self {
+            Self::TsTypeAssertion(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_const_assertion(self) -> Option<TsConstAssertion> {
+        match self {
+            Self::TsConstAssertion(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_non_null(self) -> Option<TsNonNullExpr> {
+        match self {
+            Self::TsNonNull(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_as(self) -> Option<TsAsExpr> {
+        match self {
+            Self::TsAs(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_instantiation(self) -> Option<TsInstantiation> {
+        match self {
+            Self::TsInstantiation(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_satisfies(self) -> Option<TsSatisfiesExpr> {
+        match self {
+            Self::TsSatisfies(it) => Some(it),
             _ => None,
         }
     }
@@ -4458,6 +4615,44 @@ impl CallExpr {
         }
     }
     #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_callee(&self, ast: &mut crate::Ast, callee: Callee) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -4493,6 +4688,46 @@ impl CallExpr {
                 .get_unchecked_mut(offset.index()) = args.to_extra_data();
         };
     }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_args.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(
+        &self,
+        ast: &mut crate::Ast,
+        type_params: Option<TsTypeParamInstantiation>,
+    ) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
 }
 impl NewExpr {
     #[inline]
@@ -4523,6 +4758,44 @@ impl NewExpr {
                     .extra_data_start
                     .index()
                     .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -4567,6 +4840,46 @@ impl NewExpr {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = args.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_args.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(
+        &self,
+        ast: &mut crate::Ast,
+        type_params: Option<TsTypeParamInstantiation>,
+    ) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
         };
     }
 }
@@ -4687,6 +5000,44 @@ impl ArrowExpr {
         }
     }
     #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn return_type(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<Pat>) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -4756,6 +5107,42 @@ impl ArrowExpr {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = is_generator.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_return_type(&self, ast: &mut crate::Ast, return_type: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = return_type.to_extra_data();
         };
     }
 }
@@ -4964,6 +5351,25 @@ impl TaggedTpl {
         }
     }
     #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_tpl(&self, ast: &mut crate::Ast, tpl: Tpl) {
         let field_val: u32 = tpl.node_id().index() as u32;
         let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
@@ -4988,6 +5394,28 @@ impl TaggedTpl {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = tag.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(
+        &self,
+        ast: &mut crate::Ast,
+        type_params: Option<TsTypeParamInstantiation>,
+    ) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
         };
     }
 }
@@ -5331,6 +5759,26 @@ impl SimpleAssignTarget {
         matches!(self, Self::Invalid(_))
     }
     #[inline]
+    pub fn is_ts_as(&self) -> bool {
+        matches!(self, Self::TsAs(_))
+    }
+    #[inline]
+    pub fn is_ts_satisfies(&self) -> bool {
+        matches!(self, Self::TsSatisfies(_))
+    }
+    #[inline]
+    pub fn is_ts_non_null(&self) -> bool {
+        matches!(self, Self::TsNonNull(_))
+    }
+    #[inline]
+    pub fn is_ts_type_assertion(&self) -> bool {
+        matches!(self, Self::TsTypeAssertion(_))
+    }
+    #[inline]
+    pub fn is_ts_instantiation(&self) -> bool {
+        matches!(self, Self::TsInstantiation(_))
+    }
+    #[inline]
     pub fn as_ident(self) -> Option<BindingIdent> {
         match self {
             Self::Ident(it) => Some(it),
@@ -5369,6 +5817,41 @@ impl SimpleAssignTarget {
     pub fn as_invalid(self) -> Option<Invalid> {
         match self {
             Self::Invalid(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_as(self) -> Option<TsAsExpr> {
+        match self {
+            Self::TsAs(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_satisfies(self) -> Option<TsSatisfiesExpr> {
+        match self {
+            Self::TsSatisfies(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_non_null(self) -> Option<TsNonNullExpr> {
+        match self {
+            Self::TsNonNull(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_assertion(self) -> Option<TsTypeAssertion> {
+        match self {
+            Self::TsTypeAssertion(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_instantiation(self) -> Option<TsInstantiation> {
+        match self {
+            Self::TsInstantiation(it) => Some(it),
             _ => None,
         }
     }
@@ -5490,6 +5973,44 @@ impl OptCall {
         }
     }
     #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_callee(&self, ast: &mut crate::Ast, callee: Expr) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -5523,6 +6044,46 @@ impl OptCall {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = args.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_args.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(
+        &self,
+        ast: &mut crate::Ast,
+        type_params: Option<TsTypeParamInstantiation>,
+    ) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
         };
     }
 }
@@ -5624,6 +6185,44 @@ impl Function {
         }
     }
     #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn return_type(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<Param>) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -5713,6 +6312,42 @@ impl Function {
                 .get_unchecked_mut(offset.index()) = is_async.to_extra_data();
         };
     }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_return_type(&self, ast: &mut crate::Ast, return_type: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = return_type.to_extra_data();
+        };
+    }
 }
 impl Param {
     #[inline]
@@ -5796,9 +6431,20 @@ impl ParamOrTsParamProp {
         matches!(self, Self::Param(_))
     }
     #[inline]
+    pub fn is_ts_param_prop(&self) -> bool {
+        matches!(self, Self::TsParamProp(_))
+    }
+    #[inline]
     pub fn as_param(self) -> Option<Param> {
         match self {
             Self::Param(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_param_prop(self) -> Option<TsParamProp> {
+        match self {
+            Self::TsParamProp(it) => Some(it),
             _ => None,
         }
     }
@@ -5881,6 +6527,63 @@ impl Class {
         }
     }
     #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn super_type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn implements(&self, ast: &crate::Ast) -> TypedSubRange<TsExprWithTypeArgs> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_decorators(&self, ast: &mut crate::Ast, decorators: TypedSubRange<Decorator>) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -5952,6 +6655,68 @@ impl Class {
                 .get_unchecked_mut(offset.index()) = is_abstract.to_extra_data();
         };
     }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_super_type_params(
+        &self,
+        ast: &mut crate::Ast,
+        super_type_params: Option<TsTypeParamInstantiation>,
+    ) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = super_type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_implements(
+        &self,
+        ast: &mut crate::Ast,
+        implements: TypedSubRange<TsExprWithTypeArgs>,
+    ) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = implements.to_extra_data();
+        };
+    }
 }
 impl ClassMember {
     #[inline]
@@ -5985,6 +6750,10 @@ impl ClassMember {
     #[inline]
     pub fn is_auto_accessor(&self) -> bool {
         matches!(self, Self::AutoAccessor(_))
+    }
+    #[inline]
+    pub fn is_ts_index_signature(&self) -> bool {
+        matches!(self, Self::TsIndexSignature(_))
     }
     #[inline]
     pub fn as_constructor(self) -> Option<Constructor> {
@@ -6039,6 +6808,13 @@ impl ClassMember {
     pub fn as_auto_accessor(self) -> Option<AutoAccessor> {
         match self {
             Self::AutoAccessor(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_index_signature(self) -> Option<TsIndexSignature> {
+        match self {
+            Self::TsIndexSignature(it) => Some(it),
             _ => None,
         }
     }
@@ -6121,6 +6897,158 @@ impl ClassProp {
         }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_abstract(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_override(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(8usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(9usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn declare(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(10usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn definite(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(11usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_key(&self, ast: &mut crate::Ast, key: PropName) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -6190,6 +7118,150 @@ impl ClassProp {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = decorators.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_abstract(&self, ast: &mut crate::Ast, is_abstract: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_abstract.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_optional(&self, ast: &mut crate::Ast, is_optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_override(&self, ast: &mut crate::Ast, is_override: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(8usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_override.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(9usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = readonly.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_declare(&self, ast: &mut crate::Ast, declare: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(10usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = declare.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_definite(&self, ast: &mut crate::Ast, definite: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(11usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = definite.to_extra_data();
         };
     }
 }
@@ -6271,6 +7343,120 @@ impl PrivateProp {
         }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_override(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(8usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn definite(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(9usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_key(&self, ast: &mut crate::Ast, key: PrivateName) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -6342,13 +7528,116 @@ impl PrivateProp {
                 .get_unchecked_mut(offset.index()) = decorators.to_extra_data();
         };
     }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_optional(&self, ast: &mut crate::Ast, is_optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_override(&self, ast: &mut crate::Ast, is_override: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_override.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(8usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = readonly.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_definite(&self, ast: &mut crate::Ast, definite: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(9usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = definite.to_extra_data();
+        };
+    }
 }
 impl ClassMethod {
-    #[inline]
-    pub fn function(&self, ast: &crate::Ast) -> Function {
-        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
-        unsafe { Function::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
-    }
     #[inline]
     pub fn key(&self, ast: &crate::Ast) -> PropName {
         let offset = unsafe {
@@ -6369,7 +7658,7 @@ impl ClassMethod {
         }
     }
     #[inline]
-    pub fn kind(&self, ast: &crate::Ast) -> MethodKind {
+    pub fn function(&self, ast: &crate::Ast) -> Function {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
                 ast.nodes
@@ -6388,7 +7677,7 @@ impl ClassMethod {
         }
     }
     #[inline]
-    pub fn is_static(&self, ast: &crate::Ast) -> bool {
+    pub fn kind(&self, ast: &crate::Ast) -> MethodKind {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
                 ast.nodes
@@ -6407,13 +7696,99 @@ impl ClassMethod {
         }
     }
     #[inline]
-    pub fn set_function(&self, ast: &mut crate::Ast, function: Function) {
-        let field_val: u32 = function.node_id().index() as u32;
-        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
-        unsafe {
-            *ast.nodes.inline_data_mut_unchecked(self.0) =
-                (old & 0u32) | (field_val & 4294967295u32)
+    pub fn is_static(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
         };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_abstract(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_override(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
     }
     #[inline]
     pub fn set_key(&self, ast: &mut crate::Ast, key: PropName) {
@@ -6434,7 +7809,7 @@ impl ClassMethod {
         };
     }
     #[inline]
-    pub fn set_kind(&self, ast: &mut crate::Ast, kind: MethodKind) {
+    pub fn set_function(&self, ast: &mut crate::Ast, function: Function) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
                 ast.nodes
@@ -6442,6 +7817,24 @@ impl ClassMethod {
                     .extra_data_start
                     .index()
                     .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = function.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_kind(&self, ast: &mut crate::Ast, kind: MethodKind) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6459,7 +7852,7 @@ impl ClassMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(2usize),
+                    .wrapping_add(3usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6469,12 +7862,98 @@ impl ClassMethod {
                 .get_unchecked_mut(offset.index()) = is_static.to_extra_data();
         };
     }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_abstract(&self, ast: &mut crate::Ast, is_abstract: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_abstract.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_optional(&self, ast: &mut crate::Ast, is_optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_override(&self, ast: &mut crate::Ast, is_override: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_override.to_extra_data();
+        };
+    }
 }
 impl PrivateMethod {
     #[inline]
     pub fn key(&self, ast: &crate::Ast) -> PrivateName {
-        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
-        unsafe { PrivateName::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
     }
     #[inline]
     pub fn function(&self, ast: &crate::Ast) -> Function {
@@ -6484,7 +7963,7 @@ impl PrivateMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(0usize),
+                    .wrapping_add(1usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6503,7 +7982,7 @@ impl PrivateMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(1usize),
+                    .wrapping_add(2usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6522,7 +8001,83 @@ impl PrivateMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(2usize),
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_abstract(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_override(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6535,11 +8090,20 @@ impl PrivateMethod {
     }
     #[inline]
     pub fn set_key(&self, ast: &mut crate::Ast, key: PrivateName) {
-        let field_val: u32 = key.node_id().index() as u32;
-        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
         unsafe {
-            *ast.nodes.inline_data_mut_unchecked(self.0) =
-                (old & 0u32) | (field_val & 4294967295u32)
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = key.to_extra_data();
         };
     }
     #[inline]
@@ -6550,7 +8114,7 @@ impl PrivateMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(0usize),
+                    .wrapping_add(1usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6568,7 +8132,7 @@ impl PrivateMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(1usize),
+                    .wrapping_add(2usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6586,7 +8150,7 @@ impl PrivateMethod {
                     .data_unchecked(self.0)
                     .extra_data_start
                     .index()
-                    .wrapping_add(2usize),
+                    .wrapping_add(3usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -6594,6 +8158,78 @@ impl PrivateMethod {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = is_static.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_abstract(&self, ast: &mut crate::Ast, is_abstract: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_abstract.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_optional(&self, ast: &mut crate::Ast, is_optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_override(&self, ast: &mut crate::Ast, is_override: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_override.to_extra_data();
         };
     }
 }
@@ -6656,6 +8292,44 @@ impl Constructor {
         }
     }
     #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_key(&self, ast: &mut crate::Ast, key: PropName) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -6707,6 +8381,42 @@ impl Constructor {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = body.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_optional(&self, ast: &mut crate::Ast, is_optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_optional.to_extra_data();
         };
     }
 }
@@ -6862,6 +8572,101 @@ impl AutoAccessor {
         }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_abstract(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_override(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn definite(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(8usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_key(&self, ast: &mut crate::Ast, key: Key) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -6931,6 +8736,96 @@ impl AutoAccessor {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = decorators.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_abstract(&self, ast: &mut crate::Ast, is_abstract: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(6usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_abstract.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_override(&self, ast: &mut crate::Ast, is_override: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(7usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_override.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_definite(&self, ast: &mut crate::Ast, definite: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(8usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = definite.to_extra_data();
         };
     }
 }
@@ -7158,6 +9053,25 @@ impl GetterProp {
         }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_body(&self, ast: &mut crate::Ast, body: Option<BlockStmt>) {
         let field_val: u32 = crate::OptionalNodeId::from(body.map(|n| n.node_id())).into_raw();
         let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
@@ -7182,6 +9096,24 @@ impl GetterProp {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = key.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
         };
     }
 }
@@ -7581,6 +9513,25 @@ impl ArrayPat {
         }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_elems(&self, ast: &mut crate::Ast, elems: TypedSubRange<Option<Pat>>) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -7616,6 +9567,24 @@ impl ArrayPat {
                 .get_unchecked_mut(offset.index()) = optional.to_extra_data();
         };
     }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
 }
 impl ObjectPat {
     #[inline]
@@ -7646,6 +9615,25 @@ impl ObjectPat {
                     .extra_data_start
                     .index()
                     .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
             )
         };
         debug_assert!(offset < ast.extra_data.len());
@@ -7690,6 +9678,24 @@ impl ObjectPat {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
         };
     }
 }
@@ -7809,6 +9815,25 @@ impl RestPat {
         }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_dot3_token(&self, ast: &mut crate::Ast, dot3_token: Span) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -7842,6 +9867,24 @@ impl RestPat {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = arg.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
         };
     }
 }
@@ -8064,12 +10107,32 @@ impl PrivateName {
 impl BindingIdent {
     #[inline]
     pub fn id(&self, ast: &crate::Ast) -> Ident {
-        let raw = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        let raw = (unsafe { ast.nodes.data_unchecked(self.0).inline_data }) & 4294967295u32;
         unsafe { Ident::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
     }
     #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeAnn::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
     pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
-        unsafe { ast.nodes.data_mut_unchecked(self.0).inline_data = id.node_id().index() as u32 };
+        let field_val: u32 = id.node_id().index() as u32;
+        let old = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        unsafe {
+            ast.nodes.data_mut_unchecked(self.0).inline_data =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let field_val: u32 = crate::OptionalNodeId::from(type_ann.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
     }
 }
 impl Lit {
@@ -8096,6 +10159,10 @@ impl Lit {
     #[inline]
     pub fn is_regex(&self) -> bool {
         matches!(self, Self::Regex(_))
+    }
+    #[inline]
+    pub fn is_jsx_text(&self) -> bool {
+        matches!(self, Self::JSXText(_))
     }
     #[inline]
     pub fn as_str(self) -> Option<Str> {
@@ -8136,6 +10203,13 @@ impl Lit {
     pub fn as_regex(self) -> Option<Regex> {
         match self {
             Self::Regex(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_jsx_text(self) -> Option<JSXText> {
+        match self {
+            Self::JSXText(it) => Some(it),
             _ => None,
         }
     }
@@ -8622,6 +10696,25 @@ impl JSXOpeningElement {
         }
     }
     #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
     pub fn set_name(&self, ast: &mut crate::Ast, name: JSXElementName) {
         let offset = unsafe {
             ExtraDataId::from_usize_unchecked(
@@ -8673,6 +10766,24 @@ impl JSXOpeningElement {
             *ast.extra_data
                 .as_raw_slice_mut()
                 .get_unchecked_mut(offset.index()) = self_closing.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_args.to_extra_data();
         };
     }
 }
@@ -9200,3 +11311,5233 @@ impl JSXFragment {
 }
 impl JSXOpeningFragment {}
 impl JSXClosingFragment {}
+impl TsTypeAnn {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsTypeParamDecl {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsTypeParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsTypeParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+}
+impl TsTypeParam {
+    #[inline]
+    pub fn name(&self, ast: &crate::Ast) -> Ident {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe { Ident::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn is_in(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_out(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_const(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn constraint(&self, ast: &crate::Ast) -> Option<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn default(&self, ast: &crate::Ast) -> Option<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_name(&self, ast: &mut crate::Ast, name: Ident) {
+        let field_val: u32 = name.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_is_in(&self, ast: &mut crate::Ast, is_in: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_in.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_out(&self, ast: &mut crate::Ast, is_out: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_out.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_const(&self, ast: &mut crate::Ast, is_const: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_const.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_constraint(&self, ast: &mut crate::Ast, constraint: Option<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = constraint.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_default(&self, ast: &mut crate::Ast, default: Option<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = default.to_extra_data();
+        };
+    }
+}
+impl TsTypeParamInstantiation {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+}
+impl TsParamProp {
+    #[inline]
+    pub fn decorators(&self, ast: &crate::Ast) -> TypedSubRange<Decorator> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn accessibility(&self, ast: &crate::Ast) -> Option<Accessibility> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_override(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn param(&self, ast: &crate::Ast) -> TsParamPropParam {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_decorators(&self, ast: &mut crate::Ast, decorators: TypedSubRange<Decorator>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = decorators.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_accessibility(&self, ast: &mut crate::Ast, accessibility: Option<Accessibility>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = accessibility.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_override(&self, ast: &mut crate::Ast, is_override: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_override.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = readonly.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_param(&self, ast: &mut crate::Ast, param: TsParamPropParam) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = param.to_extra_data();
+        };
+    }
+}
+impl TsParamPropParam {
+    #[inline]
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+    #[inline]
+    pub fn is_assign(&self) -> bool {
+        matches!(self, Self::Assign(_))
+    }
+    #[inline]
+    pub fn as_ident(self) -> Option<BindingIdent> {
+        match self {
+            Self::Ident(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_assign(self) -> Option<AssignPat> {
+        match self {
+            Self::Assign(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsQualifiedName {
+    #[inline]
+    pub fn right(&self, ast: &crate::Ast) -> IdentName {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe { IdentName::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn left(&self, ast: &crate::Ast) -> TsEntityName {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_right(&self, ast: &mut crate::Ast, right: IdentName) {
+        let field_val: u32 = right.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_left(&self, ast: &mut crate::Ast, left: TsEntityName) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = left.to_extra_data();
+        };
+    }
+}
+impl TsEntityName {
+    #[inline]
+    pub fn is_ts_qualified_name(&self) -> bool {
+        matches!(self, Self::TsQualifiedName(_))
+    }
+    #[inline]
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+    #[inline]
+    pub fn as_ts_qualified_name(self) -> Option<TsQualifiedName> {
+        match self {
+            Self::TsQualifiedName(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ident(self) -> Option<Ident> {
+        match self {
+            Self::Ident(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsTypeElement {
+    #[inline]
+    pub fn is_ts_call_signature_decl(&self) -> bool {
+        matches!(self, Self::TsCallSignatureDecl(_))
+    }
+    #[inline]
+    pub fn is_ts_construct_signature_decl(&self) -> bool {
+        matches!(self, Self::TsConstructSignatureDecl(_))
+    }
+    #[inline]
+    pub fn is_ts_property_signature(&self) -> bool {
+        matches!(self, Self::TsPropertySignature(_))
+    }
+    #[inline]
+    pub fn is_ts_getter_signature(&self) -> bool {
+        matches!(self, Self::TsGetterSignature(_))
+    }
+    #[inline]
+    pub fn is_ts_setter_signature(&self) -> bool {
+        matches!(self, Self::TsSetterSignature(_))
+    }
+    #[inline]
+    pub fn is_ts_method_signature(&self) -> bool {
+        matches!(self, Self::TsMethodSignature(_))
+    }
+    #[inline]
+    pub fn is_ts_index_signature(&self) -> bool {
+        matches!(self, Self::TsIndexSignature(_))
+    }
+    #[inline]
+    pub fn as_ts_call_signature_decl(self) -> Option<TsCallSignatureDecl> {
+        match self {
+            Self::TsCallSignatureDecl(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_construct_signature_decl(self) -> Option<TsConstructSignatureDecl> {
+        match self {
+            Self::TsConstructSignatureDecl(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_property_signature(self) -> Option<TsPropertySignature> {
+        match self {
+            Self::TsPropertySignature(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_getter_signature(self) -> Option<TsGetterSignature> {
+        match self {
+            Self::TsGetterSignature(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_setter_signature(self) -> Option<TsSetterSignature> {
+        match self {
+            Self::TsSetterSignature(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_method_signature(self) -> Option<TsMethodSignature> {
+        match self {
+            Self::TsMethodSignature(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_index_signature(self) -> Option<TsIndexSignature> {
+        match self {
+            Self::TsIndexSignature(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsCallSignatureDecl {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsFnParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsFnParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+}
+impl TsConstructSignatureDecl {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsFnParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsFnParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+}
+impl TsPropertySignature {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeAnn::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn key(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn computed(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let field_val: u32 = crate::OptionalNodeId::from(type_ann.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = readonly.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_key(&self, ast: &mut crate::Ast, key: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = key.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_computed(&self, ast: &mut crate::Ast, computed: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = computed.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_optional(&self, ast: &mut crate::Ast, optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = optional.to_extra_data();
+        };
+    }
+}
+impl TsGetterSignature {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeAnn::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
+    pub fn key(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn computed(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let field_val: u32 = crate::OptionalNodeId::from(type_ann.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_key(&self, ast: &mut crate::Ast, key: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = key.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_computed(&self, ast: &mut crate::Ast, computed: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = computed.to_extra_data();
+        };
+    }
+}
+impl TsSetterSignature {
+    #[inline]
+    pub fn computed(&self, ast: &crate::Ast) -> bool {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 255u32;
+        raw != 0
+    }
+    #[inline]
+    pub fn key(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn param(&self, ast: &crate::Ast) -> TsFnParam {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_computed(&self, ast: &mut crate::Ast, computed: bool) {
+        let field_val: u32 = computed as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4294967040u32) | (field_val & 255u32)
+        };
+    }
+    #[inline]
+    pub fn set_key(&self, ast: &mut crate::Ast, key: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = key.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_param(&self, ast: &mut crate::Ast, param: TsFnParam) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = param.to_extra_data();
+        };
+    }
+}
+impl TsMethodSignature {
+    #[inline]
+    pub fn key(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn computed(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn optional(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsFnParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_key(&self, ast: &mut crate::Ast, key: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = key.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_computed(&self, ast: &mut crate::Ast, computed: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = computed.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_optional(&self, ast: &mut crate::Ast, optional: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsFnParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(5usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+}
+impl TsIndexSignature {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsFnParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_static(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsFnParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = readonly.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_static(&self, ast: &mut crate::Ast, is_static: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_static.to_extra_data();
+        };
+    }
+}
+impl TsType {
+    #[inline]
+    pub fn is_ts_keyword_type(&self) -> bool {
+        matches!(self, Self::TsKeywordType(_))
+    }
+    #[inline]
+    pub fn is_ts_this_type(&self) -> bool {
+        matches!(self, Self::TsThisType(_))
+    }
+    #[inline]
+    pub fn is_ts_fn_or_constructor_type(&self) -> bool {
+        matches!(self, Self::TsFnOrConstructorType(_))
+    }
+    #[inline]
+    pub fn is_ts_type_ref(&self) -> bool {
+        matches!(self, Self::TsTypeRef(_))
+    }
+    #[inline]
+    pub fn is_ts_type_query(&self) -> bool {
+        matches!(self, Self::TsTypeQuery(_))
+    }
+    #[inline]
+    pub fn is_ts_type_lit(&self) -> bool {
+        matches!(self, Self::TsTypeLit(_))
+    }
+    #[inline]
+    pub fn is_ts_array_type(&self) -> bool {
+        matches!(self, Self::TsArrayType(_))
+    }
+    #[inline]
+    pub fn is_ts_tuple_type(&self) -> bool {
+        matches!(self, Self::TsTupleType(_))
+    }
+    #[inline]
+    pub fn is_ts_optional_type(&self) -> bool {
+        matches!(self, Self::TsOptionalType(_))
+    }
+    #[inline]
+    pub fn is_ts_rest_type(&self) -> bool {
+        matches!(self, Self::TsRestType(_))
+    }
+    #[inline]
+    pub fn is_ts_union_or_intersection_type(&self) -> bool {
+        matches!(self, Self::TsUnionOrIntersectionType(_))
+    }
+    #[inline]
+    pub fn is_ts_conditional_type(&self) -> bool {
+        matches!(self, Self::TsConditionalType(_))
+    }
+    #[inline]
+    pub fn is_ts_infer_type(&self) -> bool {
+        matches!(self, Self::TsInferType(_))
+    }
+    #[inline]
+    pub fn is_ts_parenthesized_type(&self) -> bool {
+        matches!(self, Self::TsParenthesizedType(_))
+    }
+    #[inline]
+    pub fn is_ts_type_operator(&self) -> bool {
+        matches!(self, Self::TsTypeOperator(_))
+    }
+    #[inline]
+    pub fn is_ts_indexed_access_type(&self) -> bool {
+        matches!(self, Self::TsIndexedAccessType(_))
+    }
+    #[inline]
+    pub fn is_ts_mapped_type(&self) -> bool {
+        matches!(self, Self::TsMappedType(_))
+    }
+    #[inline]
+    pub fn is_ts_lit_type(&self) -> bool {
+        matches!(self, Self::TsLitType(_))
+    }
+    #[inline]
+    pub fn is_ts_type_predicate(&self) -> bool {
+        matches!(self, Self::TsTypePredicate(_))
+    }
+    #[inline]
+    pub fn is_ts_import_type(&self) -> bool {
+        matches!(self, Self::TsImportType(_))
+    }
+    #[inline]
+    pub fn as_ts_keyword_type(self) -> Option<TsKeywordType> {
+        match self {
+            Self::TsKeywordType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_this_type(self) -> Option<TsThisType> {
+        match self {
+            Self::TsThisType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_fn_or_constructor_type(self) -> Option<TsFnOrConstructorType> {
+        match self {
+            Self::TsFnOrConstructorType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_ref(self) -> Option<TsTypeRef> {
+        match self {
+            Self::TsTypeRef(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_query(self) -> Option<TsTypeQuery> {
+        match self {
+            Self::TsTypeQuery(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_lit(self) -> Option<TsTypeLit> {
+        match self {
+            Self::TsTypeLit(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_array_type(self) -> Option<TsArrayType> {
+        match self {
+            Self::TsArrayType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_tuple_type(self) -> Option<TsTupleType> {
+        match self {
+            Self::TsTupleType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_optional_type(self) -> Option<TsOptionalType> {
+        match self {
+            Self::TsOptionalType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_rest_type(self) -> Option<TsRestType> {
+        match self {
+            Self::TsRestType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_union_or_intersection_type(self) -> Option<TsUnionOrIntersectionType> {
+        match self {
+            Self::TsUnionOrIntersectionType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_conditional_type(self) -> Option<TsConditionalType> {
+        match self {
+            Self::TsConditionalType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_infer_type(self) -> Option<TsInferType> {
+        match self {
+            Self::TsInferType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_parenthesized_type(self) -> Option<TsParenthesizedType> {
+        match self {
+            Self::TsParenthesizedType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_operator(self) -> Option<TsTypeOperator> {
+        match self {
+            Self::TsTypeOperator(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_indexed_access_type(self) -> Option<TsIndexedAccessType> {
+        match self {
+            Self::TsIndexedAccessType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_mapped_type(self) -> Option<TsMappedType> {
+        match self {
+            Self::TsMappedType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_lit_type(self) -> Option<TsLitType> {
+        match self {
+            Self::TsLitType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_type_predicate(self) -> Option<TsTypePredicate> {
+        match self {
+            Self::TsTypePredicate(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_import_type(self) -> Option<TsImportType> {
+        match self {
+            Self::TsImportType(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsFnOrConstructorType {
+    #[inline]
+    pub fn is_ts_fn_type(&self) -> bool {
+        matches!(self, Self::TsFnType(_))
+    }
+    #[inline]
+    pub fn is_ts_constructor_type(&self) -> bool {
+        matches!(self, Self::TsConstructorType(_))
+    }
+    #[inline]
+    pub fn as_ts_fn_type(self) -> Option<TsFnType> {
+        match self {
+            Self::TsFnType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_constructor_type(self) -> Option<TsConstructorType> {
+        match self {
+            Self::TsConstructorType(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsKeywordType {
+    #[inline]
+    pub fn kind(&self, ast: &crate::Ast) -> TsKeywordTypeKind {
+        let raw = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        unsafe { std::mem::transmute::<u8, TsKeywordTypeKind>(raw as u8) }
+    }
+    #[inline]
+    pub fn set_kind(&self, ast: &mut crate::Ast, kind: TsKeywordTypeKind) {
+        unsafe { ast.nodes.data_mut_unchecked(self.0).inline_data = kind as u32 };
+    }
+}
+impl TsThisType {}
+impl TsFnParam {
+    #[inline]
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+    #[inline]
+    pub fn is_array(&self) -> bool {
+        matches!(self, Self::Array(_))
+    }
+    #[inline]
+    pub fn is_rest(&self) -> bool {
+        matches!(self, Self::Rest(_))
+    }
+    #[inline]
+    pub fn is_object(&self) -> bool {
+        matches!(self, Self::Object(_))
+    }
+    #[inline]
+    pub fn as_ident(self) -> Option<BindingIdent> {
+        match self {
+            Self::Ident(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_array(self) -> Option<ArrayPat> {
+        match self {
+            Self::Array(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_rest(self) -> Option<RestPat> {
+        match self {
+            Self::Rest(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_object(self) -> Option<ObjectPat> {
+        match self {
+            Self::Object(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsFnType {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsFnParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsTypeAnn {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsFnParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsTypeAnn) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsConstructorType {
+    #[inline]
+    pub fn params(&self, ast: &crate::Ast) -> TypedSubRange<TsFnParam> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsTypeAnn {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_abstract(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_params(&self, ast: &mut crate::Ast, params: TypedSubRange<TsFnParam>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsTypeAnn) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_abstract(&self, ast: &mut crate::Ast, is_abstract: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_abstract.to_extra_data();
+        };
+    }
+}
+impl TsTypeRef {
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeParamInstantiation::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
+    pub fn type_name(&self, ast: &crate::Ast) -> TsEntityName {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_params(
+        &self,
+        ast: &mut crate::Ast,
+        type_params: Option<TsTypeParamInstantiation>,
+    ) {
+        let field_val: u32 =
+            crate::OptionalNodeId::from(type_params.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_type_name(&self, ast: &mut crate::Ast, type_name: TsEntityName) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_name.to_extra_data();
+        };
+    }
+}
+impl TsTypePredicate {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsTypeAnn> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeAnn::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
+    pub fn asserts(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn param_name(&self, ast: &crate::Ast) -> TsThisTypeOrIdent {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsTypeAnn>) {
+        let field_val: u32 = crate::OptionalNodeId::from(type_ann.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_asserts(&self, ast: &mut crate::Ast, asserts: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = asserts.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_param_name(&self, ast: &mut crate::Ast, param_name: TsThisTypeOrIdent) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = param_name.to_extra_data();
+        };
+    }
+}
+impl TsThisTypeOrIdent {
+    #[inline]
+    pub fn is_ts_this_type(&self) -> bool {
+        matches!(self, Self::TsThisType(_))
+    }
+    #[inline]
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+    #[inline]
+    pub fn as_ts_this_type(self) -> Option<TsThisType> {
+        match self {
+            Self::TsThisType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ident(self) -> Option<Ident> {
+        match self {
+            Self::Ident(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsTypeQuery {
+    #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeParamInstantiation::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
+    pub fn expr_name(&self, ast: &crate::Ast) -> TsTypeQueryExpr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let field_val: u32 = crate::OptionalNodeId::from(type_args.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_expr_name(&self, ast: &mut crate::Ast, expr_name: TsTypeQueryExpr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr_name.to_extra_data();
+        };
+    }
+}
+impl TsTypeQueryExpr {
+    #[inline]
+    pub fn is_ts_entity_name(&self) -> bool {
+        matches!(self, Self::TsEntityName(_))
+    }
+    #[inline]
+    pub fn is_import(&self) -> bool {
+        matches!(self, Self::Import(_))
+    }
+    #[inline]
+    pub fn as_ts_entity_name(self) -> Option<TsEntityName> {
+        match self {
+            Self::TsEntityName(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_import(self) -> Option<TsImportType> {
+        match self {
+            Self::Import(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsImportCallOptions {
+    #[inline]
+    pub fn with(&self, ast: &crate::Ast) -> ObjectLit {
+        let raw = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        unsafe { ObjectLit::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn set_with(&self, ast: &mut crate::Ast, with: ObjectLit) {
+        unsafe { ast.nodes.data_mut_unchecked(self.0).inline_data = with.node_id().index() as u32 };
+    }
+}
+impl TsImportType {
+    #[inline]
+    pub fn arg(&self, ast: &crate::Ast) -> Str {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe { Str::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn qualifier(&self, ast: &crate::Ast) -> Option<TsEntityName> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn attributes(&self, ast: &crate::Ast) -> Option<TsImportCallOptions> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_arg(&self, ast: &mut crate::Ast, arg: Str) {
+        let field_val: u32 = arg.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_qualifier(&self, ast: &mut crate::Ast, qualifier: Option<TsEntityName>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = qualifier.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_args.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_attributes(&self, ast: &mut crate::Ast, attributes: Option<TsImportCallOptions>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = attributes.to_extra_data();
+        };
+    }
+}
+impl TsTypeLit {
+    #[inline]
+    pub fn members(&self, ast: &crate::Ast) -> TypedSubRange<TsTypeElement> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_members(&self, ast: &mut crate::Ast, members: TypedSubRange<TsTypeElement>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = members.to_extra_data();
+        };
+    }
+}
+impl TsArrayType {
+    #[inline]
+    pub fn elem_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_elem_type(&self, ast: &mut crate::Ast, elem_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = elem_type.to_extra_data();
+        };
+    }
+}
+impl TsTupleType {
+    #[inline]
+    pub fn elem_types(&self, ast: &crate::Ast) -> TypedSubRange<TsTupleElement> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_elem_types(&self, ast: &mut crate::Ast, elem_types: TypedSubRange<TsTupleElement>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = elem_types.to_extra_data();
+        };
+    }
+}
+impl TsTupleElement {
+    #[inline]
+    pub fn label(&self, ast: &crate::Ast) -> Option<Pat> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn ty(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_label(&self, ast: &mut crate::Ast, label: Option<Pat>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = label.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_ty(&self, ast: &mut crate::Ast, ty: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = ty.to_extra_data();
+        };
+    }
+}
+impl TsOptionalType {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsRestType {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsUnionOrIntersectionType {
+    #[inline]
+    pub fn is_ts_union_type(&self) -> bool {
+        matches!(self, Self::TsUnionType(_))
+    }
+    #[inline]
+    pub fn is_ts_intersection_type(&self) -> bool {
+        matches!(self, Self::TsIntersectionType(_))
+    }
+    #[inline]
+    pub fn as_ts_union_type(self) -> Option<TsUnionType> {
+        match self {
+            Self::TsUnionType(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_intersection_type(self) -> Option<TsIntersectionType> {
+        match self {
+            Self::TsIntersectionType(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsUnionType {
+    #[inline]
+    pub fn types(&self, ast: &crate::Ast) -> TypedSubRange<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_types(&self, ast: &mut crate::Ast, types: TypedSubRange<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = types.to_extra_data();
+        };
+    }
+}
+impl TsIntersectionType {
+    #[inline]
+    pub fn types(&self, ast: &crate::Ast) -> TypedSubRange<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_types(&self, ast: &mut crate::Ast, types: TypedSubRange<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = types.to_extra_data();
+        };
+    }
+}
+impl TsConditionalType {
+    #[inline]
+    pub fn check_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn extends_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn true_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn false_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_check_type(&self, ast: &mut crate::Ast, check_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = check_type.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_extends_type(&self, ast: &mut crate::Ast, extends_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = extends_type.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_true_type(&self, ast: &mut crate::Ast, true_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = true_type.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_false_type(&self, ast: &mut crate::Ast, false_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = false_type.to_extra_data();
+        };
+    }
+}
+impl TsInferType {
+    #[inline]
+    pub fn type_param(&self, ast: &crate::Ast) -> TsTypeParam {
+        let raw = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        unsafe { TsTypeParam::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn set_type_param(&self, ast: &mut crate::Ast, type_param: TsTypeParam) {
+        unsafe {
+            ast.nodes.data_mut_unchecked(self.0).inline_data = type_param.node_id().index() as u32
+        };
+    }
+}
+impl TsParenthesizedType {
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsTypeOperator {
+    #[inline]
+    pub fn op(&self, ast: &crate::Ast) -> TsTypeOperatorOp {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 255u32;
+        unsafe { std::mem::transmute::<u8, TsTypeOperatorOp>(raw as u8) }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_op(&self, ast: &mut crate::Ast, op: TsTypeOperatorOp) {
+        let field_val: u32 = op as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4294967040u32) | (field_val & 255u32)
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsIndexedAccessType {
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> bool {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 255u32;
+        raw != 0
+    }
+    #[inline]
+    pub fn obj_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn index_type(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: bool) {
+        let field_val: u32 = readonly as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4294967040u32) | (field_val & 255u32)
+        };
+    }
+    #[inline]
+    pub fn set_obj_type(&self, ast: &mut crate::Ast, obj_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = obj_type.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_index_type(&self, ast: &mut crate::Ast, index_type: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = index_type.to_extra_data();
+        };
+    }
+}
+impl TsMappedType {
+    #[inline]
+    pub fn readonly(&self, ast: &crate::Ast) -> Option<TruePlusMinus> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_param(&self, ast: &crate::Ast) -> TsTypeParam {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn name_type(&self, ast: &crate::Ast) -> Option<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn optional(&self, ast: &crate::Ast) -> Option<TruePlusMinus> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> Option<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_readonly(&self, ast: &mut crate::Ast, readonly: Option<TruePlusMinus>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = readonly.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_param(&self, ast: &mut crate::Ast, type_param: TsTypeParam) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_param.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_name_type(&self, ast: &mut crate::Ast, name_type: Option<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = name_type.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_optional(&self, ast: &mut crate::Ast, optional: Option<TruePlusMinus>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = optional.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: Option<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsLitType {
+    #[inline]
+    pub fn lit(&self, ast: &crate::Ast) -> TsLit {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_lit(&self, ast: &mut crate::Ast, lit: TsLit) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = lit.to_extra_data();
+        };
+    }
+}
+impl TsLit {
+    #[inline]
+    pub fn is_number(&self) -> bool {
+        matches!(self, Self::Number(_))
+    }
+    #[inline]
+    pub fn is_str(&self) -> bool {
+        matches!(self, Self::Str(_))
+    }
+    #[inline]
+    pub fn is_bool(&self) -> bool {
+        matches!(self, Self::Bool(_))
+    }
+    #[inline]
+    pub fn is_big_int(&self) -> bool {
+        matches!(self, Self::BigInt(_))
+    }
+    #[inline]
+    pub fn is_tpl(&self) -> bool {
+        matches!(self, Self::Tpl(_))
+    }
+    #[inline]
+    pub fn as_number(self) -> Option<Number> {
+        match self {
+            Self::Number(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_str(self) -> Option<Str> {
+        match self {
+            Self::Str(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_bool(self) -> Option<Bool> {
+        match self {
+            Self::Bool(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_big_int(self) -> Option<BigInt> {
+        match self {
+            Self::BigInt(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_tpl(self) -> Option<TsTplLitType> {
+        match self {
+            Self::Tpl(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsTplLitType {
+    #[inline]
+    pub fn types(&self, ast: &crate::Ast) -> TypedSubRange<TsType> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn quasis(&self, ast: &crate::Ast) -> TypedSubRange<TplElement> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_types(&self, ast: &mut crate::Ast, types: TypedSubRange<TsType>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = types.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_quasis(&self, ast: &mut crate::Ast, quasis: TypedSubRange<TplElement>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = quasis.to_extra_data();
+        };
+    }
+}
+impl TsInterfaceDecl {
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> Ident {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn declare(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn extends(&self, ast: &crate::Ast) -> TypedSubRange<TsExprWithTypeArgs> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn body(&self, ast: &crate::Ast) -> TsInterfaceBody {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = id.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_declare(&self, ast: &mut crate::Ast, declare: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = declare.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_extends(&self, ast: &mut crate::Ast, extends: TypedSubRange<TsExprWithTypeArgs>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = extends.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_body(&self, ast: &mut crate::Ast, body: TsInterfaceBody) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(4usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = body.to_extra_data();
+        };
+    }
+}
+impl TsInterfaceBody {
+    #[inline]
+    pub fn body(&self, ast: &crate::Ast) -> TypedSubRange<TsTypeElement> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_body(&self, ast: &mut crate::Ast, body: TypedSubRange<TsTypeElement>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = body.to_extra_data();
+        };
+    }
+}
+impl TsExprWithTypeArgs {
+    #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> Option<TsTypeParamInstantiation> {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        let opt = crate::OptionalNodeId::from_raw(raw);
+        opt.map(|id| unsafe { TsTypeParamInstantiation::from_node_id_unchecked(id, ast) })
+    }
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: Option<TsTypeParamInstantiation>) {
+        let field_val: u32 = crate::OptionalNodeId::from(type_args.map(|n| n.node_id())).into_raw();
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+}
+impl TsTypeAliasDecl {
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> Ident {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe { Ident::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn declare(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_params(&self, ast: &crate::Ast) -> Option<TsTypeParamDecl> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
+        let field_val: u32 = id.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_declare(&self, ast: &mut crate::Ast, declare: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = declare.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_params(&self, ast: &mut crate::Ast, type_params: Option<TsTypeParamDecl>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_params.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsEnumDecl {
+    #[inline]
+    pub fn declare(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_const(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> Ident {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn members(&self, ast: &crate::Ast) -> TypedSubRange<TsEnumMember> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_declare(&self, ast: &mut crate::Ast, declare: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = declare.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_const(&self, ast: &mut crate::Ast, is_const: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_const.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = id.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_members(&self, ast: &mut crate::Ast, members: TypedSubRange<TsEnumMember>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(3usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = members.to_extra_data();
+        };
+    }
+}
+impl TsEnumMember {
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> TsEnumMemberId {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn init(&self, ast: &crate::Ast) -> Option<Expr> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: TsEnumMemberId) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = id.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_init(&self, ast: &mut crate::Ast, init: Option<Expr>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = init.to_extra_data();
+        };
+    }
+}
+impl TsEnumMemberId {
+    #[inline]
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+    #[inline]
+    pub fn is_str(&self) -> bool {
+        matches!(self, Self::Str(_))
+    }
+    #[inline]
+    pub fn as_ident(self) -> Option<Ident> {
+        match self {
+            Self::Ident(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_str(self) -> Option<Str> {
+        match self {
+            Self::Str(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsModuleDecl {
+    #[inline]
+    pub fn declare(&self, ast: &crate::Ast) -> bool {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 255u32;
+        raw != 0
+    }
+    #[inline]
+    pub fn global(&self, ast: &crate::Ast) -> bool {
+        let raw = ((*unsafe { ast.nodes.inline_data_unchecked(self.0) }) >> 8usize) & 255u32;
+        raw != 0
+    }
+    #[inline]
+    pub fn namespace(&self, ast: &crate::Ast) -> bool {
+        let raw = ((*unsafe { ast.nodes.inline_data_unchecked(self.0) }) >> 16usize) & 255u32;
+        raw != 0
+    }
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> TsModuleName {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn body(&self, ast: &crate::Ast) -> Option<TsNamespaceBody> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_declare(&self, ast: &mut crate::Ast, declare: bool) {
+        let field_val: u32 = declare as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4294967040u32) | (field_val & 255u32)
+        };
+    }
+    #[inline]
+    pub fn set_global(&self, ast: &mut crate::Ast, global: bool) {
+        let field_val: u32 = global as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4294902015u32) | ((field_val & 255u32) << 8usize)
+        };
+    }
+    #[inline]
+    pub fn set_namespace(&self, ast: &mut crate::Ast, namespace: bool) {
+        let field_val: u32 = namespace as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 4278255615u32) | ((field_val & 255u32) << 16usize)
+        };
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: TsModuleName) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = id.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_body(&self, ast: &mut crate::Ast, body: Option<TsNamespaceBody>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = body.to_extra_data();
+        };
+    }
+}
+impl TsNamespaceBody {
+    #[inline]
+    pub fn is_ts_module_block(&self) -> bool {
+        matches!(self, Self::TsModuleBlock(_))
+    }
+    #[inline]
+    pub fn is_ts_namespace_decl(&self) -> bool {
+        matches!(self, Self::TsNamespaceDecl(_))
+    }
+    #[inline]
+    pub fn as_ts_module_block(self) -> Option<TsModuleBlock> {
+        match self {
+            Self::TsModuleBlock(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_namespace_decl(self) -> Option<TsNamespaceDecl> {
+        match self {
+            Self::TsNamespaceDecl(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsModuleBlock {
+    #[inline]
+    pub fn body(&self, ast: &crate::Ast) -> TypedSubRange<ModuleItem> {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_body(&self, ast: &mut crate::Ast, body: TypedSubRange<ModuleItem>) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = body.to_extra_data();
+        };
+    }
+}
+impl TsNamespaceDecl {
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> Ident {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe { Ident::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn declare(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn global(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn body(&self, ast: &crate::Ast) -> TsNamespaceBody {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
+        let field_val: u32 = id.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_declare(&self, ast: &mut crate::Ast, declare: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = declare.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_global(&self, ast: &mut crate::Ast, global: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = global.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_body(&self, ast: &mut crate::Ast, body: TsNamespaceBody) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = body.to_extra_data();
+        };
+    }
+}
+impl TsModuleName {
+    #[inline]
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+    #[inline]
+    pub fn is_str(&self) -> bool {
+        matches!(self, Self::Str(_))
+    }
+    #[inline]
+    pub fn as_ident(self) -> Option<Ident> {
+        match self {
+            Self::Ident(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_str(self) -> Option<Str> {
+        match self {
+            Self::Str(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsImportEqualsDecl {
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> Ident {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe { Ident::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn is_export(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn is_type_only(&self, ast: &crate::Ast) -> bool {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn module_ref(&self, ast: &crate::Ast) -> TsModuleRef {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
+        let field_val: u32 = id.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_is_export(&self, ast: &mut crate::Ast, is_export: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_export.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_is_type_only(&self, ast: &mut crate::Ast, is_type_only: bool) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = is_type_only.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_module_ref(&self, ast: &mut crate::Ast, module_ref: TsModuleRef) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(2usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = module_ref.to_extra_data();
+        };
+    }
+}
+impl TsModuleRef {
+    #[inline]
+    pub fn is_ts_entity_name(&self) -> bool {
+        matches!(self, Self::TsEntityName(_))
+    }
+    #[inline]
+    pub fn is_ts_external_module_ref(&self) -> bool {
+        matches!(self, Self::TsExternalModuleRef(_))
+    }
+    #[inline]
+    pub fn as_ts_entity_name(self) -> Option<TsEntityName> {
+        match self {
+            Self::TsEntityName(it) => Some(it),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn as_ts_external_module_ref(self) -> Option<TsExternalModuleRef> {
+        match self {
+            Self::TsExternalModuleRef(it) => Some(it),
+            _ => None,
+        }
+    }
+}
+impl TsExternalModuleRef {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Str {
+        let raw = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        unsafe { Str::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Str) {
+        unsafe { ast.nodes.data_mut_unchecked(self.0).inline_data = expr.node_id().index() as u32 };
+    }
+}
+impl TsExportAssignment {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+}
+impl TsNamespaceExportDecl {
+    #[inline]
+    pub fn id(&self, ast: &crate::Ast) -> Ident {
+        let raw = unsafe { ast.nodes.data_unchecked(self.0).inline_data };
+        unsafe { Ident::from_node_id_unchecked(crate::NodeId::from_raw_unchecked(raw), ast) }
+    }
+    #[inline]
+    pub fn set_id(&self, ast: &mut crate::Ast, id: Ident) {
+        unsafe { ast.nodes.data_mut_unchecked(self.0).inline_data = id.node_id().index() as u32 };
+    }
+}
+impl TsAsExpr {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsTypeAssertion {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsNonNullExpr {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+}
+impl TsSatisfiesExpr {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn type_ann(&self, ast: &crate::Ast) -> TsType {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+    #[inline]
+    pub fn set_type_ann(&self, ast: &mut crate::Ast, type_ann: TsType) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(1usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = type_ann.to_extra_data();
+        };
+    }
+}
+impl TsConstAssertion {
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+}
+impl TsInstantiation {
+    #[inline]
+    pub fn type_args(&self, ast: &crate::Ast) -> TsTypeParamInstantiation {
+        let raw = (*unsafe { ast.nodes.inline_data_unchecked(self.0) }) & 4294967295u32;
+        unsafe {
+            TsTypeParamInstantiation::from_node_id_unchecked(
+                crate::NodeId::from_raw_unchecked(raw),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn expr(&self, ast: &crate::Ast) -> Expr {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            ExtraDataCompact::from_extra_data(
+                *ast.extra_data.as_raw_slice().get_unchecked(offset.index()),
+                ast,
+            )
+        }
+    }
+    #[inline]
+    pub fn set_type_args(&self, ast: &mut crate::Ast, type_args: TsTypeParamInstantiation) {
+        let field_val: u32 = type_args.node_id().index() as u32;
+        let old = *unsafe { ast.nodes.inline_data_unchecked(self.0) };
+        unsafe {
+            *ast.nodes.inline_data_mut_unchecked(self.0) =
+                (old & 0u32) | (field_val & 4294967295u32)
+        };
+    }
+    #[inline]
+    pub fn set_expr(&self, ast: &mut crate::Ast, expr: Expr) {
+        let offset = unsafe {
+            ExtraDataId::from_usize_unchecked(
+                ast.nodes
+                    .data_unchecked(self.0)
+                    .extra_data_start
+                    .index()
+                    .wrapping_add(0usize),
+            )
+        };
+        debug_assert!(offset < ast.extra_data.len());
+        unsafe {
+            *ast.extra_data
+                .as_raw_slice_mut()
+                .get_unchecked_mut(offset.index()) = expr.to_extra_data();
+        };
+    }
+}
