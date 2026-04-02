@@ -132,7 +132,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                         return Ok(Pat::Expr(expr));
                     }
                     Expr::Ident(i) => {
-                        let i = self.ast.binding_ident(i.span(self.ast), i);
+                        let i = self.ast.binding_ident(i.span(self.ast), i, None);
                         return Ok(Pat::Ident(i));
                     }
                     _ => {
@@ -167,7 +167,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     }
                     match expr {
                         Expr::Ident(i) => {
-                            let i = self.ast.binding_ident(i.span(self.ast), i);
+                            let i = self.ast.binding_ident(i.span(self.ast), i, None);
                             return Ok(Pat::Ident(i))
                         },
                         _ => {
@@ -208,6 +208,19 @@ impl<'a, I: Tokens> Parser<'a, I> {
                             SimpleAssignTarget::OptChain(opt_chain_expr) => {
                                 Expr::OptChain(opt_chain_expr)
                             }
+                            SimpleAssignTarget::TsAs(ts_as_expr) => Expr::TsAs(ts_as_expr),
+                            SimpleAssignTarget::TsSatisfies(ts_satisfies_expr) => {
+                                Expr::TsSatisfies(ts_satisfies_expr)
+                            }
+                            SimpleAssignTarget::TsNonNull(ts_non_null_expr) => {
+                                Expr::TsNonNull(ts_non_null_expr)
+                            }
+                            SimpleAssignTarget::TsTypeAssertion(ts_type_assertion) => {
+                                Expr::TsTypeAssertion(ts_type_assertion)
+                            }
+                            SimpleAssignTarget::TsInstantiation(ts_instantiation) => {
+                                Expr::TsInstantiation(ts_instantiation)
+                            }
                             SimpleAssignTarget::Invalid(invalid) => Expr::Invalid(invalid),
                         };
                         self.reparse_expr_as_pat(pat_ty, left)?
@@ -236,7 +249,8 @@ impl<'a, I: Tokens> Parser<'a, I> {
                         let prop = match prop {
                             PropOrSpread::Prop(prop) => match prop {
                                 Prop::Shorthand(id) => {
-                                    let binding_ident = p.ast.binding_ident(id.span(p.ast), id);
+                                    let binding_ident =
+                                        p.ast.binding_ident(id.span(p.ast), id, None);
                                     p.ast.object_pat_prop_assign_pat_prop(
                                         id.span(p.ast),
                                         binding_ident,
@@ -256,7 +270,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                                 }
                                 Prop::Assign(assign_prop) => {
                                     let id = assign_prop.key(p.ast);
-                                    let key = p.ast.binding_ident(id.span(p.ast), id);
+                                    let key = p.ast.binding_ident(id.span(p.ast), id, None);
                                     let value = assign_prop.value(p.ast);
                                     p.ast
                                         .object_pat_prop_assign_pat_prop(span, key, Some(value))
@@ -278,7 +292,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                                 let element_pat_ty = pat_ty.element();
                                 let pat = if let PatType::BindingElement = element_pat_ty {
                                     if let Expr::Ident(i) = expr {
-                                        Pat::Ident(p.ast.binding_ident(i.span(p.ast), i))
+                                        Pat::Ident(p.ast.binding_ident(i.span(p.ast), i, None))
                                     } else {
                                         p.emit_err(span, SyntaxError::DotsWithoutIdentifier);
                                         p.ast.pat_invalid(span)
@@ -289,7 +303,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                                 if let Pat::Assign(_) = pat {
                                     p.emit_err(span, SyntaxError::TS1048)
                                 };
-                                p.ast.object_pat_prop_rest_pat(span, dot_3_token, pat)
+                                p.ast.object_pat_prop_rest_pat(span, dot_3_token, pat, None)
                             }
                             #[cfg(swc_ast_unknown)]
                             _ => unreachable!(),
@@ -301,15 +315,19 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     Ok(())
                 })?;
 
-                Ok(self.ast.pat_object_pat(object_span, props, false))
+                Ok(self.ast.pat_object_pat(object_span, props, false, None))
             }
-            Expr::Ident(ident) => Ok(Pat::Ident(
-                self.ast.binding_ident(ident.span(self.ast), ident),
-            )),
+            Expr::Ident(ident) => Ok(Pat::Ident(self.ast.binding_ident(
+                ident.span(self.ast),
+                ident,
+                None,
+            ))),
             Expr::Array(array) => {
                 let mut exprs = array.elems(self.ast);
                 if exprs.is_empty() {
-                    return Ok(self.ast.pat_array_pat(span, TypedSubRange::empty(), false));
+                    return Ok(self
+                        .ast
+                        .pat_array_pat(span, TypedSubRange::empty(), false, None));
                 }
                 // Trailing comma may exist. We should remove those commas.
                 let count_of_trailing_comma = exprs
@@ -371,7 +389,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
                                     let spread_span = spread.span(self.ast);
 
                                     Some(self.reparse_expr_as_pat(pat_ty.element(), expr).map(
-                                        |pat| self.ast.pat_rest_pat(expr_span, spread_span, pat),
+                                        |pat| {
+                                            self.ast.pat_rest_pat(expr_span, spread_span, pat, None)
+                                        },
                                     )?)
                                 }
                                 None => {
@@ -387,7 +407,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 }
 
                 let params = self.ast.add_typed_sub_range(params);
-                Ok(self.ast.pat_array_pat(span, params, false))
+                Ok(self.ast.pat_array_pat(span, params, false, None))
             }
 
             // Invalid patterns.
@@ -435,9 +455,11 @@ impl<'a, I: Tokens> Parser<'a, I> {
         let cur = self.input().cur();
         if cur.is_word() {
             let ident = self.parse_binding_ident(disallow_let)?;
-            Ok(Pat::Ident(
-                self.ast.binding_ident(ident.span(self.ast), ident),
-            ))
+            Ok(Pat::Ident(self.ast.binding_ident(
+                ident.span(self.ast),
+                ident,
+                None,
+            )))
         } else if cur == Token::LBracket {
             self.parse_array_binding_pat()
         } else if cur == Token::LBrace {
@@ -479,7 +501,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 let pat = self.parse_binding_pat_or_ident(false)?;
                 rest_span = self.span(start);
 
-                let pat = self.ast.pat_rest_pat(rest_span, dot3_token, pat);
+                let pat = self.ast.pat_rest_pat(rest_span, dot3_token, pat, None);
                 elems.push(Some(pat));
             } else {
                 elems.push(Some(self.parse_binding_element()?));
@@ -498,7 +520,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
             && self.input_mut().eat(Token::QuestionMark);
 
         let elems = self.ast.add_typed_sub_range(elems);
-        Ok(self.ast.pat_array_pat(self.span(start), elems, optional))
+        Ok(self
+            .ast
+            .pat_array_pat(self.span(start), elems, optional, None))
     }
 
     /// spec: 'FormalParameter'
@@ -683,7 +707,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     //     };
 
                     rest_span = p.span(pat_start);
-                    let pat = p.ast.pat_rest_pat(rest_span, dot3_token, pat);
+                    let pat = p.ast.pat_rest_pat(rest_span, dot3_token, pat, None);
                     let param =
                         p.ast
                             .param_or_ts_param_prop_param(p.span(param_start), decorators, pat);
@@ -738,7 +762,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     //     };
 
                     rest_span = p.span(pat_start);
-                    let pat = p.ast.pat_rest_pat(rest_span, dot3_token, pat);
+                    let pat = p.ast.pat_rest_pat(rest_span, dot3_token, pat, None);
 
                     if p.syntax().typescript() && p.input_mut().eat(Token::QuestionMark) {
                         p.emit_err(p.input().prev_span(), SyntaxError::TS1047);
@@ -822,7 +846,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                             let expr_span = expr.span(p.ast);
                             let dot3_span = dot3_token.span(p.ast);
                             p.reparse_expr_as_pat(pat_ty, expr)
-                                .map(|pat| p.ast.pat_rest_pat(expr_span, dot3_span, pat))?
+                                .map(|pat| p.ast.pat_rest_pat(expr_span, dot3_span, pat, None))?
                         }
                         None => p.reparse_expr_as_pat(pat_ty, expr_or_spread.expr(p.ast))?,
                     }

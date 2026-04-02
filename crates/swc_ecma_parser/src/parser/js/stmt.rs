@@ -168,7 +168,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
             None
         };
 
-        Ok(self.ast.var_declarator(self.span(start), name, init))
+        Ok(self.ast.var_declarator(self.span(start), name, init, false))
     }
 
     pub(crate) fn parse_var_stmt(&mut self, for_loop: bool) -> PResult<VarDecl> {
@@ -432,10 +432,10 @@ impl<'a, I: Tokens> Parser<'a, I> {
 
         if is_using_decl {
             let name = self.parse_binding_ident(false)?;
-            let name = self.ast.binding_ident(self.span(start), name);
-            let decl = self
-                .ast
-                .var_declarator(self.span(start), Pat::Ident(name), Some(init));
+            let name = self.ast.binding_ident(self.span(start), name, None);
+            let decl =
+                self.ast
+                    .var_declarator(self.span(start), Pat::Ident(name), Some(init), false);
 
             let decls = self.scratch_start(|p, decls| {
                 decls.push(p, decl);

@@ -289,6 +289,8 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 body,
                 is_generator,
                 is_async,
+                None,
+                None,
             ))
         };
 
@@ -513,9 +515,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 //     self.emit_err(span.with_hi(key.span_hi()), SyntaxError::TS18010);
                 // }
 
-                Ok(self
-                    .ast
-                    .class_member_private_method(span, key, function, kind, is_static))
+                Ok(self.ast.class_member_private_method(
+                    span, key, function, kind, is_static, None, false, false, false,
+                ))
             }
             Key::Public(key) => {
                 let span = self.span(start);
@@ -523,9 +525,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     self.emit_err(span, SyntaxError::TS1245)
                 }
 
-                Ok(self
-                    .ast
-                    .class_member_class_method(span, key, function, kind, is_static))
+                Ok(self.ast.class_member_class_method(
+                    span, key, function, kind, is_static, None, false, false, false,
+                ))
             }
             #[cfg(swc_ast_unknown)]
             _ => unreachable!(),
@@ -711,6 +713,11 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     value,
                     is_static,
                     decorators,
+                    None,
+                    None,
+                    false,
+                    false,
+                    false,
                 ));
             }
 
@@ -727,6 +734,12 @@ impl<'a, I: Tokens> Parser<'a, I> {
                         value,
                         is_static,
                         decorators,
+                        None,
+                        None,
+                        false,
+                        false,
+                        false,
+                        false,
                     )
                 }
                 Key::Public(key) => {
@@ -735,8 +748,10 @@ impl<'a, I: Tokens> Parser<'a, I> {
                         p.emit_err(span, SyntaxError::TS1267)
                     }
 
-                    p.ast
-                        .class_member_class_prop(span, key, value, is_static, decorators)
+                    p.ast.class_member_class_prop(
+                        span, key, value, is_static, decorators, None, None, false, false, false,
+                        false, false, false,
+                    )
                 }
                 #[cfg(swc_ast_unknown)]
                 _ => unreachable!(),
@@ -1027,9 +1042,14 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     _ => unreachable!("is_constructor() returns false for PrivateName"),
                 };
 
-                return Ok(self
-                    .ast
-                    .class_member_constructor(self.span(start), key, params, body));
+                return Ok(self.ast.class_member_constructor(
+                    self.span(start),
+                    key,
+                    params,
+                    body,
+                    None,
+                    false,
+                ));
             } else {
                 return self.make_method(
                     Self::parse_formal_params,
@@ -1576,7 +1596,16 @@ impl<'a, I: Tokens> Parser<'a, I> {
             }
 
             let span = p.span(class_start);
-            let class = p.ast.class(span, decorators, body, super_class, false);
+            let class = p.ast.class(
+                span,
+                decorators,
+                body,
+                super_class,
+                false,
+                None,
+                None,
+                TypedSubRange::empty(),
+            );
             Ok((ident, class))
         })
     }

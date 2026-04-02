@@ -464,10 +464,14 @@ impl<'a, I: Tokens> Parser<'a, I> {
 
             let call_expr = match callee {
                 Callee::Expr(e) if unwrap_ts_non_null(e).is_opt_chain() => {
-                    let base = self.ast.opt_chain_base_opt_call(self.span(start), e, args);
+                    let base =
+                        self.ast
+                            .opt_chain_base_opt_call(self.span(start), e, args, None, None);
                     self.ast.expr_opt_chain_expr(self.span(start), false, base)
                 }
-                _ => self.ast.expr_call_expr(self.span(start), callee, args),
+                _ => self
+                    .ast
+                    .expr_call_expr(self.span(start), callee, args, None, None),
             };
 
             return self.parse_subscripts_expr::<false>(call_expr, false);
@@ -622,7 +626,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
             self.emit_err(span, SyntaxError::TaggedTplInOptChain);
         }
 
-        Ok(self.ast.tagged_tpl(span, tag, tpl))
+        Ok(self.ast.tagged_tpl(span, tag, tpl, None))
     }
 
     pub(super) fn parse_no_substitution_template_literal(
@@ -1274,15 +1278,15 @@ impl<'a, I: Tokens> Parser<'a, I> {
 
             let span = self.span(start);
             return if question_dot || unwrap_ts_non_null(callee).is_opt_chain() {
-                let base = self
-                    .ast
-                    .opt_chain_base_opt_call(self.span(start), callee, args);
+                let base =
+                    self.ast
+                        .opt_chain_base_opt_call(self.span(start), callee, args, None, None);
                 let expr = self.ast.opt_chain_expr(span, question_dot, base);
                 Ok((Expr::OptChain(expr), true))
             } else {
-                let expr = self
-                    .ast
-                    .call_expr(self.span(start), Callee::Expr(callee), args);
+                let expr =
+                    self.ast
+                        .call_expr(self.span(start), Callee::Expr(callee), args, None, None);
                 Ok((Expr::Call(expr), true))
             };
         }
@@ -1439,11 +1443,15 @@ impl<'a, I: Tokens> Parser<'a, I> {
             let start = callee.span_lo(self.ast);
             let span = self.span(start);
             return if question_dot || unwrap_ts_non_null(callee).is_opt_chain() {
-                let base = self.ast.opt_chain_base_opt_call(span, callee, args);
+                let base = self
+                    .ast
+                    .opt_chain_base_opt_call(span, callee, args, None, None);
                 let expr = self.ast.opt_chain_expr(span, question_dot, base);
                 Ok((Expr::OptChain(expr), true))
             } else {
-                let expr = self.ast.call_expr(span, Callee::Expr(callee), args);
+                let expr = self
+                    .ast
+                    .call_expr(span, Callee::Expr(callee), args, None, None);
                 Ok((Expr::Call(expr), true))
             };
         }
@@ -1517,7 +1525,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 let args = self.parse_args(false)?;
                 Ok(self
                     .ast
-                    .expr_call_expr(self.span(start), Callee::Super(lhs), args))
+                    .expr_call_expr(self.span(start), Callee::Super(lhs), args, None, None))
             }
             Token::Dot => {
                 self.bump();
@@ -1583,9 +1591,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 );
             }
 
-            let expr = self
-                .ast
-                .expr_call_expr(self.span(start), Callee::Import(lhs), args);
+            let expr =
+                self.ast
+                    .expr_call_expr(self.span(start), Callee::Import(lhs), args, None, None);
             return Ok(expr);
         }
 
@@ -1718,7 +1726,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
             if !is_new_expr || self.input().is(Token::LParen) {
                 // Parsed with 'MemberExpression' production.
                 let args = self.parse_args(false)?;
-                let new_expr = self.ast.expr_new_expr(self.span(start), callee, Some(args));
+                let new_expr =
+                    self.ast
+                        .expr_new_expr(self.span(start), callee, Some(args), None, None);
 
                 // We should parse subscripts for MemberExpression.
                 // Because it's left recursive.
@@ -1727,7 +1737,9 @@ impl<'a, I: Tokens> Parser<'a, I> {
 
             // Parsed with 'NewExpression' production.
 
-            return Ok(self.ast.expr_new_expr(self.span(start), callee, None));
+            return Ok(self
+                .ast
+                .expr_new_expr(self.span(start), callee, None, None, None));
         }
 
         if cur == Token::Super {
@@ -2275,7 +2287,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
 
                 let arrow = self
                     .ast
-                    .expr_arrow_expr(span, params, body, is_async, false);
+                    .expr_arrow_expr(span, params, body, is_async, false, None, None);
                 let expr = self.ast.expr_or_spread(span, None, arrow);
                 items.push(AssignTargetOrSpread::ExprOrSpread(expr));
             }
@@ -2413,6 +2425,8 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 body,
                 async_span.is_some(),
                 false,
+                None,
+                None,
             );
             if arrow_expr.body(self.ast).is_block_stmt() && self.input().cur().is_bin_op() {
                 // ) is required
@@ -2467,6 +2481,8 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 self.span(async_span.lo()),
                 callee,
                 expr_or_spreads,
+                None,
+                None,
             ));
         }
 
@@ -2602,7 +2618,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     // }
 
                     // async a => body
-                    let arg = Pat::Ident(p.ast.binding_ident(id.span(p.ast), ident));
+                    let arg = Pat::Ident(p.ast.binding_ident(id.span(p.ast), ident, None));
                     let params = p.scratch_start(|p, params| {
                         params.push(p, arg);
                         Ok(())
@@ -2616,9 +2632,45 @@ impl<'a, I: Tokens> Parser<'a, I> {
                         params.is_simple_parameter_list(p.ast),
                     )?;
 
-                    return Ok(p
-                        .ast
-                        .expr_arrow_expr(p.span(start), params, body, true, false));
+                    return Ok(p.ast.expr_arrow_expr(
+                        p.span(start),
+                        params,
+                        body,
+                        true,
+                        false,
+                        None,
+                        None,
+                    ));
+                } else if p.input_mut().eat(Token::Arrow) {
+                    if p.ctx().contains(Context::Strict) && id.is_reserved_in_strict_bind(p.ast) {
+                        p.emit_strict_mode_err(
+                            id.span(p.ast),
+                            SyntaxError::EvalAndArgumentsInStrict,
+                        )
+                    }
+
+                    let params = p.scratch_start(|p, params| {
+                        let pat = Pat::Ident(p.ast.binding_ident(id.span(p.ast), id, None));
+                        params.push(p, pat);
+                        Ok(())
+                    })?;
+
+                    let body = p.parse_fn_block_or_expr_body(
+                        false,
+                        false,
+                        true,
+                        params.is_simple_parameter_list(p.ast),
+                    )?;
+
+                    return Ok(p.ast.expr_arrow_expr(
+                        p.span(start),
+                        params,
+                        body,
+                        false,
+                        false,
+                        None,
+                        None,
+                    ));
                 }
             } else if cur == Token::Arrow && !p.input().had_line_break_before_cur() {
                 if p.ctx().contains(Context::Strict) && id.is_reserved_in_strict_bind(p.ast) {
@@ -2626,7 +2678,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                 }
 
                 let params = p.scratch_start(|p, params| {
-                    let pat = Pat::Ident(p.ast.binding_ident(id.span(p.ast), id));
+                    let pat = Pat::Ident(p.ast.binding_ident(id.span(p.ast), id, None));
                     params.push(p, pat);
                     Ok(())
                 })?;
@@ -2639,9 +2691,15 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     params.is_simple_parameter_list(p.ast),
                 )?;
 
-                return Ok(p
-                    .ast
-                    .expr_arrow_expr(p.span(start), params, body, false, false));
+                return Ok(p.ast.expr_arrow_expr(
+                    p.span(start),
+                    params,
+                    body,
+                    false,
+                    false,
+                    None,
+                    None,
+                ));
             }
 
             Ok(Expr::Ident(id))

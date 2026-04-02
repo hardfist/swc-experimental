@@ -411,7 +411,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                     // <xxxxx>xxxxx</xxxxx>
                     p.input_mut().scan_jsx_token(true);
                     let span = Span::new_with_checked(start, p.input.get_cur().span.lo);
-                    let opening = p.ast.jsx_opening_element(span, name, attrs, false);
+                    let opening = p.ast.jsx_opening_element(span, name, attrs, false, None);
                     let children = p.parse_jsx_children();
                     let closing =
                         p.parse_jsx_closing_element(in_expr_context, opening.name(p.ast))?;
@@ -447,7 +447,7 @@ impl<'a, I: Tokens> Parser<'a, I> {
                         Span::new_with_checked(start, p.cur_pos())
                     };
 
-                    let opening = p.ast.jsx_opening_element(span, name, attrs, true);
+                    let opening = p.ast.jsx_opening_element(span, name, attrs, true, None);
                     Ok(either::Either::Right(p.ast.jsx_element(
                         span,
                         opening,
