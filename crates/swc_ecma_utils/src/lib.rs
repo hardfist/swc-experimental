@@ -81,15 +81,9 @@ impl ExprExt for Expr {
                     false
                 }
             }
-
             Expr::Lit(..) | Expr::This(..) | Expr::PrivateName(..) => false,
-
             Expr::Paren(e) => e.expr(ctx.ast).may_have_side_effects(ctx),
-
-            // Function expression does not have any side effect if it's not used.
             Expr::Fn(..) | Expr::Arrow(..) => false,
-
-            // It's annoying to pass in_strict
             Expr::Class(c) => class_has_side_effect(ctx, c.class(ctx.ast)),
             Expr::Array(arr) => arr
                 .elems(ctx.ast)
@@ -104,7 +98,6 @@ impl ExprExt for Expr {
                 bin.left(ctx.ast).may_have_side_effects(ctx)
                     || bin.right(ctx.ast).may_have_side_effects(ctx)
             }
-
             Expr::Member(member)
                 if matches!(
                     member.obj(ctx.ast),
@@ -175,24 +168,16 @@ impl ExprExt for Expr {
                     MemberProp::Ident(_) | MemberProp::PrivateName(_) => false,
                 }
             }
-
-            //TODO
             Expr::Tpl(_) => true,
             Expr::TaggedTpl(_) => true,
             Expr::MetaProp(_) => true,
-
             Expr::Await(_)
             | Expr::Yield(_)
             | Expr::Member(_)
             | Expr::SuperProp(_)
             | Expr::Update(_)
             | Expr::Assign(_) => true,
-
             Expr::OptChain(opt) if matches!(opt.base(ctx.ast), OptChainBase::Member(_)) => true,
-
-            // A new expression is side-effect free if callee is pure for `new` and args are
-            // side-effect free. Note: we use is_pure_new_callee instead of is_pure_callee because
-            // class expressions are valid for `new` but calling them throws TypeError.
             Expr::New(new_expr) if is_pure_new_callee(new_expr.callee(ctx.ast), ctx) => {
                 if let Some(args) = new_expr.args(ctx.ast) {
                     args.iter()
@@ -202,9 +187,7 @@ impl ExprExt for Expr {
                     false
                 }
             }
-
             Expr::New(_) => true,
-
             Expr::Call(call_expr) => {
                 let callee = match call_expr.callee(ctx.ast) {
                     Callee::Expr(e) => e,
@@ -221,7 +204,6 @@ impl ExprExt for Expr {
                     true
                 }
             }
-
             Expr::OptChain(opt) => match opt.base(ctx.ast) {
                 OptChainBase::Call(call) if call.callee(ctx.ast).is_pure_callee(ctx) => call
                     .args(ctx.ast)
@@ -230,19 +212,16 @@ impl ExprExt for Expr {
                     .any(|arg| arg.expr(ctx.ast).may_have_side_effects(ctx)),
                 _ => true,
             },
-
             Expr::Seq(seq) => seq
                 .exprs(ctx.ast)
                 .iter()
                 .map(|id| ctx.ast.get_node_in_sub_range(id))
                 .any(|e| e.may_have_side_effects(ctx)),
-
             Expr::Cond(cond) => {
                 cond.test(ctx.ast).may_have_side_effects(ctx)
                     || cond.cons(ctx.ast).may_have_side_effects(ctx)
                     || cond.alt(ctx.ast).may_have_side_effects(ctx)
             }
-
             Expr::Object(obj) => obj
                 .props(ctx.ast)
                 .iter()
@@ -275,12 +254,18 @@ impl ExprExt for Expr {
                     // may trigger getter
                     PropOrSpread::SpreadElement(_) => true,
                 }),
-
             Expr::JSXMember(..)
             | Expr::JSXNamespacedName(..)
             | Expr::JSXEmpty(..)
             | Expr::JSXElement(..)
             | Expr::JSXFragment(..) => true,
+
+            Expr::TsTypeAssertion(..)
+            | Expr::TsConstAssertion(..)
+            | Expr::TsNonNull(..)
+            | Expr::TsAs(..)
+            | Expr::TsInstantiation(..)
+            | Expr::TsSatisfies(..) => false,
 
             Expr::Invalid(..) => true,
         }

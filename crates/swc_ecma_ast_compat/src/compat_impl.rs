@@ -116,6 +116,13 @@ pub(crate) trait CompatImpl {
             experimental::ModuleDecl::ExportAll(export_all) => {
                 legacy::ModuleDecl::ExportAll(self.compat_export_all(export_all))
             }
+            swc_experimental_ecma_ast::ModuleDecl::TsImportEquals(_) => todo!(),
+            swc_experimental_ecma_ast::ModuleDecl::TsExportAssignment(_) => {
+                todo!()
+            }
+            swc_experimental_ecma_ast::ModuleDecl::TsNamespaceExport(_) => {
+                todo!()
+            }
         }
     }
 
@@ -606,6 +613,12 @@ pub(crate) trait CompatImpl {
                 experimental::Expr::Invalid(i) => legacy::Expr::Invalid(legacy::Invalid {
                     span: i.span(self.ast()),
                 }),
+                swc_experimental_ecma_ast::Expr::TsTypeAssertion(_) => todo!(),
+                swc_experimental_ecma_ast::Expr::TsConstAssertion(_) => todo!(),
+                swc_experimental_ecma_ast::Expr::TsNonNull(_) => todo!(),
+                swc_experimental_ecma_ast::Expr::TsAs(_) => todo!(),
+                swc_experimental_ecma_ast::Expr::TsInstantiation(_) => todo!(),
+                swc_experimental_ecma_ast::Expr::TsSatisfies(_) => todo!(),
             }
         )
     }
@@ -1034,6 +1047,7 @@ pub(crate) trait CompatImpl {
                     definite: false,
                 })
             }
+            swc_experimental_ecma_ast::ClassMember::TsIndexSignature(_) => todo!(),
         }
     }
 
@@ -1046,6 +1060,7 @@ pub(crate) trait CompatImpl {
             experimental::ParamOrTsParamProp::Param(pp) => {
                 legacy::ParamOrTsParamProp::Param(self.compat_param(pp))
             }
+            swc_experimental_ecma_ast::ParamOrTsParamProp::TsParamProp(_) => todo!(),
         }
     }
 
@@ -1076,6 +1091,10 @@ pub(crate) trait CompatImpl {
                         .compat_type_sub_range(u.decls(self.ast()), Self::compat_var_declarator),
                 }
             )),
+            swc_experimental_ecma_ast::Decl::TsInterface(_) => todo!(),
+            swc_experimental_ecma_ast::Decl::TsTypeAlias(_) => todo!(),
+            swc_experimental_ecma_ast::Decl::TsEnum(_) => todo!(),
+            swc_experimental_ecma_ast::Decl::TsModule(_) => todo!(),
         }
     }
 
@@ -1206,6 +1225,7 @@ pub(crate) trait CompatImpl {
                 exp: self.compat_utf8_ref(r.exp(self.ast())),
                 flags: self.compat_utf8_ref(r.flags(self.ast())),
             }),
+            swc_experimental_ecma_ast::Lit::JSXText(_) => todo!(),
         }
     }
 
@@ -1305,6 +1325,15 @@ pub(crate) trait CompatImpl {
                         span: i.span(self.ast()),
                     })
                 }
+                swc_experimental_ecma_ast::SimpleAssignTarget::TsAs(_) => todo!(),
+                swc_experimental_ecma_ast::SimpleAssignTarget::TsSatisfies(_) => {
+                    todo!()
+                }
+                swc_experimental_ecma_ast::SimpleAssignTarget::TsNonNull(_) => {
+                    todo!()
+                }
+                swc_experimental_ecma_ast::SimpleAssignTarget::TsTypeAssertion(_) => todo!(),
+                swc_experimental_ecma_ast::SimpleAssignTarget::TsInstantiation(_) => todo!(),
             }),
             experimental::AssignTarget::Pat(p) => legacy::AssignTarget::Pat(match p {
                 experimental::AssignTargetPat::Array(a) => {
