@@ -1,10 +1,3 @@
-use oxc_allocator::{Allocator, Vec};
-use oxc_ast::ast::*;
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_ecmascript::BoundNames;
-use oxc_span::{GetSpan, Span};
-use oxc_syntax::module_record::*;
-
 use crate::diagnostics;
 
 pub struct ModuleRecordBuilder<'a> {
@@ -107,7 +100,8 @@ impl<'a> ModuleRecordBuilder<'a> {
 
     fn add_export_binding(&mut self, name: Str<'a>, span: Span) {
         if let Some(old_node) = self.module_record.exported_bindings.insert(name, span) {
-            self.exported_bindings_duplicated.push(NameSpan::new(name, old_node));
+            self.exported_bindings_duplicated
+                .push(NameSpan::new(name, old_node));
         }
     }
 
@@ -189,9 +183,10 @@ impl<'a> ModuleRecordBuilder<'a> {
     }
 
     pub fn visit_import_expression(&mut self, e: &ImportExpression<'a>) {
-        self.module_record
-            .dynamic_imports
-            .push(DynamicImport { span: e.span, module_request: e.source.span() });
+        self.module_record.dynamic_imports.push(DynamicImport {
+            span: e.span,
+            module_request: e.source.span(),
+        });
     }
 
     pub fn visit_import_meta(&mut self, span: Span) {
@@ -255,9 +250,15 @@ impl<'a> ModuleRecordBuilder<'a> {
                 .exported
                 .as_ref()
                 .map_or(ExportImportName::AllButDefault, |_| ExportImportName::All),
-            export_name: decl.exported.as_ref().map_or(ExportExportName::Null, |exported_name| {
-                ExportExportName::Name(NameSpan::new(exported_name.name(), exported_name.span()))
-            }),
+            export_name: decl
+                .exported
+                .as_ref()
+                .map_or(ExportExportName::Null, |exported_name| {
+                    ExportExportName::Name(NameSpan::new(
+                        exported_name.name(),
+                        exported_name.span(),
+                    ))
+                }),
             local_name: ExportLocalName::default(),
             is_type: decl.export_kind.is_type(),
         };
@@ -315,8 +316,10 @@ impl<'a> ModuleRecordBuilder<'a> {
     }
 
     pub fn visit_export_named_declaration(&mut self, decl: &ExportNamedDeclaration<'a>) {
-        let module_request =
-            decl.source.as_ref().map(|source| NameSpan::new(source.value, source.span));
+        let module_request = decl
+            .source
+            .as_ref()
+            .map(|source| NameSpan::new(source.value, source.span));
 
         if let Some(module_request) = &module_request {
             self.add_module_request(
@@ -366,7 +369,10 @@ impl<'a> ModuleRecordBuilder<'a> {
             let local_name = if module_request.is_some() {
                 ExportLocalName::Null
             } else {
-                ExportLocalName::Name(NameSpan::new(specifier.local.name(), specifier.local.span()))
+                ExportLocalName::Name(NameSpan::new(
+                    specifier.local.name(),
+                    specifier.local.span(),
+                ))
             };
             let export_entry = ExportEntry {
                 statement_span: decl.span,
@@ -402,10 +408,6 @@ where
 
 #[cfg(test)]
 mod module_record_tests {
-    use oxc_allocator::Allocator;
-    use oxc_span::{SourceType, Span};
-    use oxc_syntax::module_record::*;
-
     use crate::Parser;
 
     fn build<'a>(allocator: &'a Allocator, source_text: &'a str) -> ModuleRecord<'a> {
@@ -677,8 +679,10 @@ mod module_record_tests {
     #[test]
     fn indirect_export_entries() {
         let allocator = Allocator::default();
-        let module_record =
-            build(&allocator, "import { x } from 'mod';export { x };export * as ns from 'mod';");
+        let module_record = build(
+            &allocator,
+            "import { x } from 'mod';export { x };export * as ns from 'mod';",
+        );
         assert_eq!(module_record.indirect_export_entries.len(), 2);
         assert_eq!(
             module_record.indirect_export_entries[0],
@@ -721,7 +725,10 @@ mod module_record_tests {
         let module_record = build(&allocator, "import('foo')");
         assert_eq!(module_record.dynamic_imports.len(), 1);
         assert_eq!(module_record.dynamic_imports[0].span, Span::new(0, 13));
-        assert_eq!(module_record.dynamic_imports[0].module_request, Span::new(7, 12));
+        assert_eq!(
+            module_record.dynamic_imports[0].module_request,
+            Span::new(7, 12)
+        );
     }
 
     #[test]

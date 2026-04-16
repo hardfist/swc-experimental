@@ -1,13 +1,3 @@
-use cow_utils::CowUtils;
-use oxc_allocator::{Box, TakeIn, Vec};
-use oxc_ast::ast::*;
-use oxc_regular_expression::ast::Pattern;
-use oxc_span::{GetSpan, Ident, Span, Str};
-use oxc_syntax::{
-    number::{BigintBase, NumberBase},
-    precedence::Precedence,
-};
-
 use super::{
     grammar::CoverGrammar,
     operator::{
@@ -20,6 +10,7 @@ use crate::{
     lexer::{Kind, parse_big_int, parse_float, parse_int},
     modifiers::Modifiers,
 };
+use cow_utils::CowUtils;
 
 impl<'a, C: Config> ParserImpl<'a, C> {
     pub(crate) fn parse_paren_expression(&mut self) -> Expression<'a> {
@@ -457,7 +448,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         flags_span_offset: u32,
         flags: &'a str,
     ) -> Option<Box<'a, Pattern<'a>>> {
-        use oxc_regular_expression::{LiteralParser, Options};
         match LiteralParser::new(
             self.ast.allocator,
             pattern,

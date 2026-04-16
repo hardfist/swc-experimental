@@ -1,7 +1,3 @@
-use oxc_allocator::Box;
-use oxc_ast::ast::*;
-use oxc_span::GetSpan;
-
 use super::VariableDeclarationParent;
 use crate::{ParserConfig as Config, ParserImpl, StatementContext, diagnostics, lexer::Kind};
 
@@ -92,7 +88,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if matches!(decl_parent, VariableDeclarationParent::Statement) {
             self.asi();
         }
-        self.ast.alloc_variable_declaration(self.end_span(start_span), kind, declarations, declare)
+        self.ast
+            .alloc_variable_declaration(self.end_span(start_span), kind, declarations, declare)
     }
 
     fn parse_variable_declarator(
@@ -118,7 +115,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 None
             };
             if self.at(Kind::Question) {
-                self.error(diagnostics::unexpected_optional_declaration(self.cur_token().span()));
+                self.error(diagnostics::unexpected_optional_declaration(
+                    self.cur_token().span(),
+                ));
                 self.bump_any();
             }
             let type_annotation = self.parse_ts_type_annotation();
@@ -127,8 +126,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             (None, None)
         };
         // `const foo /* #__PURE__ */ = bar()` - pure comment before `=` cannot be applied
-        self.lexer.trivia_builder.mark_current_pure_comment_not_applied();
-        let init = self.eat(Kind::Eq).then(|| self.parse_assignment_expression_or_higher());
+        self.lexer
+            .trivia_builder
+            .mark_current_pure_comment_not_applied();
+        let init = self
+            .eat(Kind::Eq)
+            .then(|| self.parse_assignment_expression_or_higher());
         let decl = self.ast.variable_declarator(
             self.end_span(span),
             kind,
@@ -142,7 +145,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             && !decl.kind.is_using()
             && !(decl.kind.is_const() && decl.type_annotation.is_none())
         {
-            self.error(diagnostics::initializers_not_allowed_in_ambient_contexts(init.span()));
+            self.error(diagnostics::initializers_not_allowed_in_ambient_contexts(
+                init.span(),
+            ));
         }
         if decl_parent == VariableDeclarationParent::Statement {
             self.check_missing_initializer(&decl);
@@ -151,7 +156,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             if decl.init.is_some() {
                 self.error(diagnostics::variable_declarator_definite(span));
             } else if decl.type_annotation.is_none() {
-                self.error(diagnostics::variable_declarator_definite_type_assertion(span));
+                self.error(diagnostics::variable_declarator_definite_type_assertion(
+                    span,
+                ));
             }
         }
         decl
@@ -160,12 +167,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     pub(crate) fn check_missing_initializer(&mut self, decl: &VariableDeclarator<'a>) {
         if decl.init.is_none() && !self.ctx.has_ambient() {
             if !matches!(decl.id, BindingPattern::BindingIdentifier(_)) {
-                self.error(diagnostics::invalid_destructuring_declaration(decl.id.span()));
+                self.error(diagnostics::invalid_destructuring_declaration(
+                    decl.id.span(),
+                ));
             } else if decl.kind == VariableDeclarationKind::Const {
                 // It is a Syntax Error if Initializer is not present and IsConstantDeclaration of the LexicalDeclaration containing this LexicalBinding is true.
                 self.error(diagnostics::missing_initializer_in_const(decl.id.span()));
             } else if decl.kind.is_using() {
-                self.error(diagnostics::using_declarations_must_be_initialized(decl.id.span()));
+                self.error(diagnostics::using_declarations_must_be_initialized(
+                    decl.id.span(),
+                ));
             }
         }
     }
@@ -218,6 +229,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             }
         }
 
-        self.ast.variable_declaration(self.end_span(span), kind, declarations, false)
+        self.ast
+            .variable_declaration(self.end_span(span), kind, declarations, false)
     }
 }

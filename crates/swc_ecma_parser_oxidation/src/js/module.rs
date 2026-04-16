@@ -1,6 +1,3 @@
-use oxc_allocator::{Box, Vec};
-use oxc_ast::{NONE, ast::*};
-use oxc_span::GetSpan;
 use rustc_hash::FxHashMap;
 
 use super::FunctionKind;
@@ -55,7 +52,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
         self.ctx = self.ctx.and_in(has_in);
         let expr =
-            self.ast.alloc_import_expression(self.end_span(span), expression, arguments, phase);
+            self.ast
+                .alloc_import_expression(self.end_span(span), expression, arguments, phase);
         self.module_record_builder.visit_import_expression(&expr);
         Expression::ImportExpression(expr)
     }
@@ -204,12 +202,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 match identifier_after_import {
                     Some(identifier_after_import) => {
                         // Special case: `import type from 'source'` where we already consumed `type` and `from`
-                        Some(self.ast.vec1(
-                            self.ast.import_declaration_specifier_import_default_specifier(
-                                identifier_after_import.span,
-                                identifier_after_import,
+                        Some(
+                            self.ast.vec1(
+                                self.ast
+                                    .import_declaration_specifier_import_default_specifier(
+                                        identifier_after_import.span,
+                                        identifier_after_import,
+                                    ),
                             ),
-                        ))
+                        )
                     }
                     None => unreachable!(),
                 }
@@ -221,8 +222,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 None
             }
         } else {
-            let default_specifier =
-                if has_default_specifier { identifier_after_import } else { None };
+            let default_specifier = if has_default_specifier {
+                identifier_after_import
+            } else {
+                None
+            };
 
             Some(self.parse_import_declaration_specifiers(default_specifier, import_kind))
         };
@@ -242,7 +246,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         );
 
         if should_record_module_record {
-            self.module_record_builder.visit_import_declaration(&import_decl);
+            self.module_record_builder
+                .visit_import_declaration(&import_decl);
         }
 
         Statement::ImportDeclaration(import_decl)
@@ -265,10 +270,13 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
         if let Some(default_specifier) = default_specifier {
             let default_span = default_specifier.span;
-            specifiers.push(self.ast.import_declaration_specifier_import_default_specifier(
-                default_specifier.span,
-                default_specifier,
-            ));
+            specifiers.push(
+                self.ast
+                    .import_declaration_specifier_import_default_specifier(
+                        default_specifier.span,
+                        default_specifier,
+                    ),
+            );
             if self.eat(Kind::Comma) {
                 match self.cur_kind() {
                     // import defaultExport, * as name from "module-name";
@@ -322,7 +330,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.expect(Kind::As);
         let local = self.parse_binding_identifier();
         let span = self.end_span(span);
-        self.ast.import_declaration_specifier_import_namespace_specifier(span, local)
+        self.ast
+            .import_declaration_specifier_import_namespace_specifier(span, local)
     }
 
     // import { export1 , export2 as alias2 , [...] } from "module-name";
@@ -377,7 +386,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             }
         }
 
-        Some(self.ast.with_clause(self.end_span(span), keyword, with_entries))
+        Some(
+            self.ast
+                .with_clause(self.end_span(span), keyword, with_entries),
+        )
     }
 
     fn parse_import_attribute(&mut self) -> ImportAttribute<'a> {
@@ -406,7 +418,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if self.ctx.has_top_level() {
             self.module_record_builder.set_module_syntax();
         }
-        self.ast.alloc_ts_export_assignment(self.end_span(start_span), expression)
+        self.ast
+            .alloc_ts_export_assignment(self.end_span(start_span), expression)
     }
 
     pub(crate) fn parse_ts_export_namespace(
@@ -420,7 +433,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if self.ctx.has_top_level() {
             self.module_record_builder.set_module_syntax();
         }
-        self.ast.alloc_ts_namespace_export_declaration(self.end_span(start_span), id)
+        self.ast
+            .alloc_ts_namespace_export_declaration(self.end_span(start_span), id)
     }
 
     /// [Exports](https://tc39.es/ecma262/#sec-exports)
@@ -477,7 +491,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     NONE,
                 );
                 if self.ctx.has_top_level() {
-                    self.module_record_builder.visit_export_named_declaration(&export_named_decl);
+                    self.module_record_builder
+                        .visit_export_named_declaration(&export_named_decl);
                 }
                 ModuleDeclaration::ExportNamedDeclaration(export_named_decl)
             }
@@ -609,7 +624,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             with_clause,
         );
         if self.ctx.has_top_level() {
-            self.module_record_builder.visit_export_named_declaration(&export_named_decl);
+            self.module_record_builder
+                .visit_export_named_declaration(&export_named_decl);
         }
         export_named_decl
     }
@@ -622,8 +638,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     ) -> Box<'a, ExportNamedDeclaration<'a>> {
         let decl_span = self.start_span();
         let reserved_ctx = self.ctx;
-        let modifiers =
-            if self.is_ts { self.eat_modifiers_before_declaration() } else { Modifiers::empty() };
+        let modifiers = if self.is_ts {
+            self.eat_modifiers_before_declaration()
+        } else {
+            Modifiers::empty()
+        };
         self.ctx = self.ctx.union_ambient_if(modifiers.contains_declare());
 
         let declaration = self.parse_declaration(decl_span, &modifiers, decorators);
@@ -642,7 +661,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             NONE,
         );
         if self.ctx.has_top_level() {
-            self.module_record_builder.visit_export_named_declaration(&export_named_decl);
+            self.module_record_builder
+                .visit_export_named_declaration(&export_named_decl);
         }
         export_named_decl
     }
@@ -674,8 +694,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let decl_span = self.start_span();
 
         // export default /* @__NO_SIDE_EFFECTS__ */ ...
-        let has_no_side_effects_comment =
-            self.lexer.trivia_builder.previous_token_has_no_side_effects_comment();
+        let has_no_side_effects_comment = self
+            .lexer
+            .trivia_builder
+            .previous_token_has_no_side_effects_comment();
 
         // export default @decorator ...
         if self.at(Kind::At) {
@@ -796,9 +818,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.asi();
         let span = self.end_span(span);
         let export_all_decl =
-            self.ast.alloc_export_all_declaration(span, exported, source, with_clause, export_kind);
+            self.ast
+                .alloc_export_all_declaration(span, exported, source, with_clause, export_kind);
         if self.ctx.has_top_level() {
-            self.module_record_builder.visit_export_all_declaration(&export_all_decl);
+            self.module_record_builder
+                .visit_export_all_declaration(&export_all_decl);
         }
         export_all_decl
     }
@@ -884,8 +908,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 } else {
                     // { type as }
                     kind = ImportOrExportKind::Type;
-                    name =
-                        self.ast.module_export_name_identifier_name(first_as.span, first_as.name);
+                    name = self
+                        .ast
+                        .module_export_name_identifier_name(first_as.span, first_as.name);
                 }
             } else if self.can_parse_module_export_name() {
                 // { type something ...? }
@@ -1032,10 +1057,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
 #[cfg(test)]
 mod test {
-    use oxc_allocator::Allocator;
-    use oxc_ast::ast::{ImportDeclarationSpecifier, ImportOrExportKind, ImportPhase, Statement};
-    use oxc_span::SourceType;
-
     use crate::Parser;
     #[test]
     fn test_parse_import_declaration() {
@@ -1077,7 +1098,10 @@ mod test {
             let specifiers = decl.specifiers.as_ref().unwrap();
             assert_eq!(specifiers.len(), 1);
             assert_eq!(specifiers[0].name(), "from");
-            assert!(matches!(specifiers[0], ImportDeclarationSpecifier::ImportDefaultSpecifier(_)));
+            assert!(matches!(
+                specifiers[0],
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(_)
+            ));
         });
 
         let src = "import type type from 'bar';";
@@ -1088,7 +1112,10 @@ mod test {
             let specifiers = decl.specifiers.as_ref().unwrap();
             assert_eq!(specifiers.len(), 1);
             assert_eq!(specifiers[0].name(), "type");
-            assert!(matches!(specifiers[0], ImportDeclarationSpecifier::ImportDefaultSpecifier(_)));
+            assert!(matches!(
+                specifiers[0],
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(_)
+            ));
         });
 
         let src = "import type { type } from 'bar';";
@@ -1288,7 +1315,10 @@ mod test {
                 assert_eq!(decl.import_kind, ImportOrExportKind::Value);
                 assert_eq!(decl.id.name, "foo");
             } else {
-                panic!("Expected TSImportEqualsDeclaration, found: {:?}", statements[0]);
+                panic!(
+                    "Expected TSImportEqualsDeclaration, found: {:?}",
+                    statements[0]
+                );
             }
         });
 
@@ -1298,7 +1328,10 @@ mod test {
                 assert_eq!(decl.import_kind, ImportOrExportKind::Type);
                 assert_eq!(decl.id.name, "foo");
             } else {
-                panic!("Expected TSImportEqualsDeclaration, found: {:?}", statements[0]);
+                panic!(
+                    "Expected TSImportEqualsDeclaration, found: {:?}",
+                    statements[0]
+                );
             }
         });
 
@@ -1308,7 +1341,10 @@ mod test {
                 assert_eq!(decl.import_kind, ImportOrExportKind::Type);
                 assert_eq!(decl.id.name, "from");
             } else {
-                panic!("Expected TSImportEqualsDeclaration, found: {:?}", statements[0]);
+                panic!(
+                    "Expected TSImportEqualsDeclaration, found: {:?}",
+                    statements[0]
+                );
             }
         });
 
@@ -1318,7 +1354,10 @@ mod test {
                 assert_eq!(decl.import_kind, ImportOrExportKind::Value);
                 assert_eq!(decl.id.name, "from");
             } else {
-                panic!("Expected TSImportEqualsDeclaration, found: {:?}", statements[0]);
+                panic!(
+                    "Expected TSImportEqualsDeclaration, found: {:?}",
+                    statements[0]
+                );
             }
         });
     }
@@ -1330,7 +1369,11 @@ mod test {
         let source_type = SourceType::default().with_typescript(false);
         let allocator = Allocator::default();
         let ret = Parser::new(&allocator, src, source_type).parse();
-        assert!(ret.errors.is_empty(), "Failed to parse source: {src:?}, error: {:?}", ret.errors);
+        assert!(
+            ret.errors.is_empty(),
+            "Failed to parse source: {src:?}, error: {:?}",
+            ret.errors
+        );
         let declarations = ret.program.body.iter().collect::<Vec<_>>();
         assert_eq!(declarations.len(), 1);
         let Statement::ImportDeclaration(decl) = declarations[0] else {
@@ -1350,7 +1393,11 @@ mod test {
         let source_type = SourceType::default().with_typescript(true);
         let allocator = Allocator::default();
         let ret = Parser::new(&allocator, src, source_type).parse();
-        assert!(ret.errors.is_empty(), "Failed to parse source: {src:?}, error: {:?}", ret.errors);
+        assert!(
+            ret.errors.is_empty(),
+            "Failed to parse source: {src:?}, error: {:?}",
+            ret.errors
+        );
         f(ret.program.body.iter().collect::<Vec<_>>());
     }
 
@@ -1362,15 +1409,23 @@ mod test {
         let source_type = SourceType::default().with_typescript(true);
         let allocator = Allocator::default();
         let ret = Parser::new(&allocator, src, source_type).parse();
-        assert!(ret.errors.is_empty(), "Failed to parse source: {src:?}, error: {:?}", ret.errors);
-        let statements =
-            ret.program
-                .body
-                .iter()
-                .filter_map(|s| {
-                    if let Statement::ImportDeclaration(decl) = s { Some(decl) } else { None }
-                })
-                .collect::<Vec<_>>();
+        assert!(
+            ret.errors.is_empty(),
+            "Failed to parse source: {src:?}, error: {:?}",
+            ret.errors
+        );
+        let statements = ret
+            .program
+            .body
+            .iter()
+            .filter_map(|s| {
+                if let Statement::ImportDeclaration(decl) = s {
+                    Some(decl)
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
         f(statements);
     }
 }

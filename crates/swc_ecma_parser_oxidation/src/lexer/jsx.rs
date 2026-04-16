@@ -1,8 +1,5 @@
 use memchr::memchr;
 
-use oxc_span::Span;
-use oxc_syntax::identifier::is_identifier_part;
-
 use crate::{config::LexerConfig as Config, diagnostics};
 
 use super::{

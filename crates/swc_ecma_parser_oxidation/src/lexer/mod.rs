@@ -9,11 +9,6 @@ use std::mem;
 
 use rustc_hash::FxHashMap;
 
-use oxc_allocator::{Allocator, Vec as ArenaVec};
-use oxc_ast::ast::RegExpFlags;
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_span::{SourceType, Span};
-
 use crate::{UniquePromise, config::LexerConfig as Config, diagnostics};
 
 mod byte_handlers;

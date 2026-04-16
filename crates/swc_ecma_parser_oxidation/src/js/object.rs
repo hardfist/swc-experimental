@@ -1,7 +1,3 @@
-use oxc_allocator::Box;
-use oxc_ast::ast::*;
-use oxc_syntax::operator::AssignmentOperator;
-
 use crate::{
     Context, ParserConfig as Config, ParserImpl, diagnostics,
     lexer::Kind,
@@ -29,10 +25,13 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             )
         });
         if let Some(comma_span) = comma_span {
-            self.state.trailing_commas.insert(span, self.end_span(comma_span));
+            self.state
+                .trailing_commas
+                .insert(span, self.end_span(comma_span));
         }
         self.expect(Kind::RCurly);
-        self.ast.alloc_object_expression(self.end_span(span), object_expression_properties)
+        self.ast
+            .alloc_object_expression(self.end_span(span), object_expression_properties)
     }
 
     fn parse_object_expression_property(&mut self) -> ObjectPropertyKind<'a> {
@@ -60,8 +59,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
 
         let asterisk_token = self.eat(Kind::Star);
-        let token_is_identifier =
-            self.cur_kind().is_identifier_reference(self.ctx.has_yield(), self.ctx.has_await());
+        let token_is_identifier = self
+            .cur_kind()
+            .is_identifier_reference(self.ctx.has_yield(), self.ctx.has_await());
         let (key, computed) = self.parse_property_name();
 
         if asterisk_token || matches!(self.cur_kind(), Kind::LParen | Kind::LAngle) {
@@ -98,8 +98,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
         if is_shorthand_property_assignment {
             if let PropertyKey::StaticIdentifier(identifier_name) = key {
-                let identifier_reference =
-                    self.ast.identifier_reference(identifier_name.span, identifier_name.name);
+                let identifier_reference = self
+                    .ast
+                    .identifier_reference(identifier_name.span, identifier_name.name);
                 let value = Expression::Identifier(self.alloc(identifier_reference.clone()));
                 // CoverInitializedName ({ foo = bar })
                 if self.eat(Kind::Eq) {

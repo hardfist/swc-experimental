@@ -1,9 +1,5 @@
 use std::borrow::Cow;
 
-use oxc_ast::ast::REGEXP_FLAGS_LIST;
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_span::Span;
-
 use crate::modifiers::{Modifier, ModifierKind, ModifierKinds};
 
 trait DiagnosticExt {

@@ -2,8 +2,6 @@
 
 use std::fmt::{self, Display};
 
-use oxc_data_structures::fieldless_enum;
-
 // `fieldless_enum!` macro provides `Kind::VARIANTS` constant listing all variants
 fieldless_enum! {
     /// Lexer token kind

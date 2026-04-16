@@ -1,10 +1,5 @@
 //! Code related to navigating `Token`s from the lexer
 
-use oxc_allocator::Vec;
-use oxc_ast::ast::{BindingRestElement, RegExpFlags};
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_span::{GetSpan, Span};
-
 use crate::{
     Context, ParserConfig as Config, ParserImpl, diagnostics,
     error_handler::FatalError,
@@ -65,7 +60,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             //
             // TODO: I (@overlookmotel) don't think we should really be doing this.
             // We don't have static guarantees of these properties.
-            unsafe { self.source_text.get_unchecked(span.start as usize..span.end as usize) }
+            unsafe {
+                self.source_text
+                    .get_unchecked(span.start as usize..span.end as usize)
+            }
         }
     }
 
@@ -315,8 +313,13 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     }
 
     pub(crate) fn rewind(&mut self, checkpoint: ParserCheckpoint<'a>) {
-        let ParserCheckpoint { lexer, cur_token, prev_span_end, errors_pos, fatal_error } =
-            checkpoint;
+        let ParserCheckpoint {
+            lexer,
+            cur_token,
+            prev_span_end,
+            errors_pos,
+            fatal_error,
+        } = checkpoint;
 
         self.lexer.rewind(lexer);
         self.token = cur_token;

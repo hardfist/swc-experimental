@@ -81,15 +81,6 @@ mod diagnostics;
 
 mod lexer;
 
-use oxc_allocator::{Allocator, Box as ArenaBox, Dummy, Vec as ArenaVec};
-use oxc_ast::{
-    AstBuilder,
-    ast::{Expression, Program},
-};
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_span::{SourceType, Span};
-use oxc_syntax::module_record::ModuleRecord;
-
 pub use crate::lexer::{Kind, Token};
 use crate::{
     config::{LexerConfig, NoTokensParserConfig, ParserConfig},
@@ -664,7 +655,6 @@ impl<'a, C: ParserConfig> ParserImpl<'a, C> {
     }
 
     fn check_unfinished_errors(&mut self) {
-        use oxc_span::GetSpan;
         // PropertyDefinition : cover_initialized_name
         // It is a Syntax Error if any source text is matched by this production.
         for expr in self.state.cover_initialized_name.values() {
@@ -692,9 +682,6 @@ impl<'a, C: ParserConfig> ParserImpl<'a, C> {
 #[cfg(test)]
 mod test {
     use std::path::Path;
-
-    use oxc_ast::ast::{CommentKind, Expression, Statement};
-    use oxc_span::GetSpan;
 
     use super::*;
 

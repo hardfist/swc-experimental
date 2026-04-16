@@ -1,6 +1,4 @@
 use memchr::memchr_iter;
-use oxc_ast::ast::{Comment, CommentContent, CommentKind, CommentPosition};
-use oxc_span::Span;
 
 use super::{Kind, Token};
 
@@ -338,9 +336,6 @@ fn contains_license_or_preserve_comment(s: &str) -> bool {
 
 #[cfg(test)]
 mod test {
-    use oxc_allocator::Allocator;
-    use oxc_ast::{Comment, CommentContent, CommentKind, CommentPosition, ast::CommentNewlines};
-    use oxc_span::{SourceType, Span};
 
     use crate::Parser;
 
@@ -414,7 +409,12 @@ mod test {
 
         assert_eq!(comments.len(), expected.len());
         for (comment, expected) in comments.iter().copied().zip(expected) {
-            assert_eq!(comment, expected, "{}", comment.content_span().source_text(source_text));
+            assert_eq!(
+                comment,
+                expected,
+                "{}",
+                comment.content_span().source_text(source_text)
+            );
         }
     }
 
@@ -556,7 +556,11 @@ token /* Trailing 1 */
         ];
         for source_text in cases {
             let comments = get_comments(source_text);
-            assert_eq!(comments[0].content, CommentContent::PureNotApplied, "{source_text}");
+            assert_eq!(
+                comments[0].content,
+                CommentContent::PureNotApplied,
+                "{source_text}"
+            );
         }
     }
 
@@ -571,7 +575,11 @@ token /* Trailing 1 */
             CommentContent::PureNotApplied,
             "first comment should be PureNotApplied"
         );
-        assert_eq!(comments[1].content, CommentContent::Pure, "second comment should remain Pure");
+        assert_eq!(
+            comments[1].content,
+            CommentContent::Pure,
+            "second comment should remain Pure"
+        );
     }
 
     #[test]
@@ -596,7 +604,10 @@ token /* Trailing 1 */
             ("/****/", CommentContent::None),
             ("/* @vite-ignore */", CommentContent::Vite),
             ("/* @vite-xxx */", CommentContent::Vite),
-            ("/* webpackChunkName: 'my-chunk-name' */", CommentContent::Webpack),
+            (
+                "/* webpackChunkName: 'my-chunk-name' */",
+                CommentContent::Webpack,
+            ),
             ("/* webpack */", CommentContent::None),
             ("/* @__PURE__ */", CommentContent::Pure),
             ("/* @__NO_SIDE_EFFECTS__ */", CommentContent::NoSideEffects),

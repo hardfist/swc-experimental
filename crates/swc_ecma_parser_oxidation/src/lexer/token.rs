@@ -2,8 +2,6 @@
 
 use std::{fmt, mem, ptr};
 
-use oxc_span::Span;
-
 use super::kind::Kind;
 
 // Bit layout for `u128`:

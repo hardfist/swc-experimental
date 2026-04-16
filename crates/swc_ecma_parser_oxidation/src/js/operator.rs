@@ -1,10 +1,3 @@
-use oxc_syntax::{
-    operator::{
-        AssignmentOperator, BinaryOperator, LogicalOperator, UnaryOperator, UpdateOperator,
-    },
-    precedence::Precedence,
-};
-
 use crate::lexer::Kind;
 
 pub fn kind_to_precedence(kind: Kind) -> Option<Precedence> {

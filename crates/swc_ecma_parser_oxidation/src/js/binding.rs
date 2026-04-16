@@ -1,7 +1,3 @@
-use oxc_allocator::Box;
-use oxc_ast::ast::*;
-use oxc_span::GetSpan;
-
 use crate::{Context, ParserConfig as Config, ParserImpl, diagnostics, lexer::Kind};
 
 impl<'a, C: Config> ParserImpl<'a, C> {
@@ -121,7 +117,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         //                    ^^^^ A rest element cannot have an initializer
         let argument = self.context_add(Context::In, |p| p.parse_initializer(init_span, pattern));
         if let BindingPattern::AssignmentPattern(pat) = &argument {
-            self.error(diagnostics::a_rest_element_cannot_have_an_initializer(pat.span));
+            self.error(diagnostics::a_rest_element_cannot_have_an_initializer(
+                pat.span,
+            ));
         }
 
         self.ast.binding_rest_element(self.end_span(span), argument)
@@ -150,7 +148,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         //                    ^^^^ A rest element cannot have an initializer
         let argument = self.context_add(Context::In, |p| p.parse_initializer(init_span, pattern));
         if let BindingPattern::AssignmentPattern(pat) = &argument {
-            self.error(diagnostics::a_rest_element_cannot_have_an_initializer(pat.span));
+            self.error(diagnostics::a_rest_element_cannot_have_an_initializer(
+                pat.span,
+            ));
         }
 
         self.ast.binding_rest_element(self.end_span(span), argument)
@@ -174,8 +174,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             if let PropertyKey::StaticIdentifier(ident) = &key {
                 shorthand = true;
                 self.check_identifier_with_span(key_cur_kind, self.ctx, ident.span);
-                let identifier =
-                    self.ast.binding_pattern_binding_identifier(ident.span, ident.name);
+                let identifier = self
+                    .ast
+                    .binding_pattern_binding_identifier(ident.span, ident.name);
                 self.context_add(Context::In, |p| p.parse_initializer(span, identifier))
             } else {
                 return self.unexpected();
@@ -187,7 +188,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.parse_binding_pattern_with_initializer()
         };
 
-        self.ast.binding_property(self.end_span(span), key, value, shorthand, computed)
+        self.ast
+            .binding_property(self.end_span(span), key, value, shorthand, computed)
     }
 
     /// Initializer[In, Yield, Await] :
@@ -195,7 +197,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     fn parse_initializer(&mut self, span: u32, left: BindingPattern<'a>) -> BindingPattern<'a> {
         if self.eat(Kind::Eq) {
             let expr = self.parse_assignment_expression_or_higher();
-            self.ast.binding_pattern_assignment_pattern(self.end_span(span), left, expr)
+            self.ast
+                .binding_pattern_assignment_pattern(self.end_span(span), left, expr)
         } else {
             left
         }

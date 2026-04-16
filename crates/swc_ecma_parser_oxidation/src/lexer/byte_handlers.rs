@@ -1,5 +1,3 @@
-use oxc_data_structures::assert_unchecked;
-
 use crate::{
     config::{LexerConfig as Config, NoTokensLexerConfig, RuntimeLexerConfig, TokensLexerConfig},
     diagnostics,

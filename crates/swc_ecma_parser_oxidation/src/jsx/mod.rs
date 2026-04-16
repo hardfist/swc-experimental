@@ -1,9 +1,5 @@
 //! [JSX](https://facebook.github.io/jsx)
 
-use oxc_allocator::{Allocator, Box, Dummy, Vec};
-use oxc_ast::ast::*;
-use oxc_span::{GetSpan, Span, Str};
-
 use crate::{ParserConfig as Config, ParserImpl, diagnostics, lexer::Kind};
 
 /// Represents either a closing JSX element or fragment.
@@ -93,7 +89,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             };
             (children, Some(closing_element))
         };
-        self.ast.alloc_jsx_element(self.end_span(span), opening_element, children, closing_element)
+        self.ast.alloc_jsx_element(
+            self.end_span(span),
+            opening_element,
+            children,
+            closing_element,
+        )
     }
 
     /// `JSXOpeningElement` :
@@ -108,7 +109,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     ) {
         let name = self.parse_jsx_element_name();
         // <Component<TsType> for tsx
-        let type_arguments = if self.is_ts { self.try_parse_type_arguments() } else { None };
+        let type_arguments = if self.is_ts {
+            self.try_parse_type_arguments()
+        } else {
+            None
+        };
         let attributes = self.parse_jsx_attributes();
         let self_closing = self.eat(Kind::Slash);
         if !self_closing || in_jsx_child {
@@ -171,7 +176,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         } && !name.contains('-'); // Exclude hyphenated custom elements
 
         if is_reference {
-            let identifier = self.ast.alloc_identifier_reference(identifier.span, identifier.name);
+            let identifier = self
+                .ast
+                .alloc_identifier_reference(identifier.span, identifier.name);
             JSXElementName::IdentifierReference(identifier)
         } else if name == "this" {
             JSXElementName::ThisExpression(self.ast.alloc_this_expression(identifier.span))
@@ -189,9 +196,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         object: &JSXIdentifier<'a>,
     ) -> Box<'a, JSXMemberExpression<'a>> {
         let mut object = if object.name == "this" {
-            self.ast.jsx_member_expression_object_this_expression(object.span)
+            self.ast
+                .jsx_member_expression_object_this_expression(object.span)
         } else {
-            self.ast.jsx_member_expression_object_identifier_reference(object.span, object.name)
+            self.ast
+                .jsx_member_expression_object_identifier_reference(object.span, object.name)
         };
 
         let mut span = Span::new(span, 0);
@@ -200,8 +209,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         while self.eat(Kind::Dot) && self.fatal_error.is_none() {
             // <foo.bar.baz>
             if let Some(prop) = property {
-                object =
-                    self.ast.jsx_member_expression_object_member_expression(span, object, prop);
+                object = self
+                    .ast
+                    .jsx_member_expression_object_member_expression(span, object, prop);
             }
 
             // <foo.bar>
@@ -311,7 +321,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             } else {
                 self.expect(Kind::RAngle);
             }
-            JSXClosing::Fragment(self.ast.jsx_closing_fragment(self.end_span(open_angle_span)))
+            JSXClosing::Fragment(
+                self.ast
+                    .jsx_closing_fragment(self.end_span(open_angle_span)),
+            )
         } else {
             // Closing element: </name>
             let name = self.parse_jsx_element_name();
@@ -321,7 +334,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 self.expect(Kind::RAngle);
             }
             JSXClosing::Element(
-                self.ast.alloc_jsx_closing_element(self.end_span(open_angle_span), name),
+                self.ast
+                    .alloc_jsx_closing_element(self.end_span(open_angle_span), name),
             )
         }
     }
@@ -348,7 +362,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
             // Handle comment between curly braces (ex. `{/* comment */}`)
             //                                            ^^^^^^^^^^^^^ span
-            let expr = self.ast.jsx_empty_expression(Span::new(span.start + 1, span.end - 1));
+            let expr = self
+                .ast
+                .jsx_empty_expression(Span::new(span.start + 1, span.end - 1));
             JSXExpression::EmptyExpression(expr)
         } else {
             let expr = JSXExpression::from(self.parse_expr());
@@ -360,7 +376,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             expr
         };
 
-        self.ast.alloc_jsx_expression_container(self.end_span(span_start), expr)
+        self.ast
+            .alloc_jsx_expression_container(self.end_span(span_start), expr)
     }
 
     /// `JSXChildExpression` :
@@ -368,7 +385,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     fn parse_jsx_spread_child(&mut self, span_start: u32) -> Box<'a, JSXSpreadChild<'a>> {
         let expr = self.parse_expr();
         self.expect_jsx_child(Kind::RCurly);
-        self.ast.alloc_jsx_spread_child(self.end_span(span_start), expr)
+        self.ast
+            .alloc_jsx_spread_child(self.end_span(span_start), expr)
     }
 
     /// `JSXAttributes` :
@@ -405,7 +423,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         } else {
             None
         };
-        self.ast.alloc_jsx_attribute(self.end_span(span), name, value)
+        self.ast
+            .alloc_jsx_attribute(self.end_span(span), name, value)
     }
 
     /// `JSXSpreadAttribute` :
@@ -416,7 +435,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.expect(Kind::Dot3);
         let argument = self.parse_expr();
         self.expect(Kind::RCurly);
-        self.ast.alloc_jsx_spread_attribute(self.end_span(span), argument)
+        self.ast
+            .alloc_jsx_spread_attribute(self.end_span(span), argument)
     }
 
     /// `JSXAttributeName` :

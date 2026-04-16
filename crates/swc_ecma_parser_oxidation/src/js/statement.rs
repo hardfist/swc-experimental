@@ -1,7 +1,3 @@
-use oxc_allocator::{Box, Vec};
-use oxc_ast::ast::*;
-use oxc_span::{GetSpan, Span, Str};
-
 use super::{VariableDeclarationParent, grammar::CoverGrammar};
 use crate::{
     Context, ParserConfig as Config, ParserImpl, StatementContext, diagnostics,
@@ -72,7 +68,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             if let Some((stmt_index, checkpoint)) = checkpoint
                 && self.state.encountered_await_identifier
             {
-                self.state.potential_await_reparse.push((stmt_index, checkpoint));
+                self.state
+                    .potential_await_reparse
+                    .push((stmt_index, checkpoint));
             }
 
             // Section 11.2.1 Directive Prologue
@@ -87,7 +85,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                         let src = &self.source_text
                             [string.span.start as usize + 1..string.span.end as usize - 1];
                         let directive =
-                            self.ast.directive(expr.span, (*string).clone(), Str::from(src));
+                            self.ast
+                                .directive(expr.span, (*string).clone(), Str::from(src));
                         directives.push(directive);
                         continue;
                     }
@@ -107,8 +106,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         &mut self,
         stmt_ctx: StatementContext,
     ) -> Statement<'a> {
-        let has_no_side_effects_comment =
-            self.lexer.trivia_builder.previous_token_has_no_side_effects_comment();
+        let has_no_side_effects_comment = self
+            .lexer
+            .trivia_builder
+            .previous_token_has_no_side_effects_comment();
         let pure_comment_index = self.lexer.trivia_builder.previous_token_has_pure_comment();
 
         let mut stmt = match self.cur_kind() {
@@ -176,7 +177,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if let Some(index) = pure_comment_index
             && !matches!(stmt, Statement::ExpressionStatement(_))
         {
-            self.lexer.trivia_builder.mark_pure_comment_not_applied(index);
+            self.lexer
+                .trivia_builder
+                .mark_pure_comment_not_applied(index);
         }
 
         if has_no_side_effects_comment {
@@ -286,7 +289,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         expression: Expression<'a>,
     ) -> Statement<'a> {
         self.asi();
-        self.ast.statement_expression(self.end_span(span), expression)
+        self.ast
+            .statement_expression(self.end_span(span), expression)
     }
 
     /// Section 14.6 If Statement
@@ -295,9 +299,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.bump_any(); // bump `if`
         let test = self.parse_paren_expression();
         let consequent = self.parse_statement_list_item(StatementContext::If);
-        let alternate =
-            self.eat(Kind::Else).then(|| self.parse_statement_list_item(StatementContext::If));
-        self.ast.statement_if(self.end_span(span), test, consequent, alternate)
+        let alternate = self
+            .eat(Kind::Else)
+            .then(|| self.parse_statement_list_item(StatementContext::If));
+        self.ast
+            .statement_if(self.end_span(span), test, consequent, alternate)
     }
 
     /// Section 14.7.2 Do-While Statement
@@ -458,7 +464,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 }
                 if is_let {
                     // `for (let of ...)`, `for (let.something of ...)` is not allowed
-                    self.error(diagnostics::for_loop_let_reserved_word(self.end_span(expr_span)));
+                    self.error(diagnostics::for_loop_let_reserved_word(
+                        self.end_span(expr_span),
+                    ));
                 }
                 let target = AssignmentTarget::cover(init_expression, self);
                 let for_stmt_left = ForStatementLeft::from(target);
@@ -509,13 +517,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
         if matches!(self.cur_kind(), Kind::In) {
             if using_decl.kind.is_await() {
-                self.error(diagnostics::await_using_declaration_not_allowed_in_for_in_statement(
-                    using_decl.span,
-                ));
+                self.error(
+                    diagnostics::await_using_declaration_not_allowed_in_for_in_statement(
+                        using_decl.span,
+                    ),
+                );
             } else {
-                self.error(diagnostics::using_declaration_not_allowed_in_for_in_statement(
-                    using_decl.span,
-                ));
+                self.error(
+                    diagnostics::using_declaration_not_allowed_in_for_in_statement(using_decl.span),
+                );
             }
         }
 
@@ -581,7 +591,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.error(diagnostics::for_await(self.end_span(span)));
         }
         let body = self.parse_statement_list_item(StatementContext::For);
-        self.ast.statement_for(self.end_span(span), init, test, update, body)
+        self.ast
+            .statement_for(self.end_span(span), init, test, update, body)
     }
 
     fn parse_for_in_loop(
@@ -624,8 +635,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     fn parse_continue_statement(&mut self) -> Statement<'a> {
         let span = self.start_span();
         self.bump_any(); // bump `continue`
-        let label =
-            if self.can_insert_semicolon() { None } else { Some(self.parse_label_identifier()) };
+        let label = if self.can_insert_semicolon() {
+            None
+        } else {
+            Some(self.parse_label_identifier())
+        };
         self.asi();
         self.ast.statement_continue(self.end_span(span), label)
     }
@@ -634,8 +648,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     fn parse_break_statement(&mut self) -> Statement<'a> {
         let span = self.start_span();
         self.bump_any(); // bump `break`
-        let label =
-            if self.can_insert_semicolon() { None } else { Some(self.parse_label_identifier()) };
+        let label = if self.can_insert_semicolon() {
+            None
+        } else {
+            Some(self.parse_label_identifier())
+        };
         self.asi();
         self.ast.statement_break(self.end_span(span), label)
     }
@@ -655,7 +672,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             Some(expr)
         };
         if !self.ctx.has_return() {
-            self.error(diagnostics::return_statement_only_in_function_body(Span::sized(span, 6)));
+            self.error(diagnostics::return_statement_only_in_function_body(
+                Span::sized(span, 6),
+            ));
         }
         self.ast.statement_return(self.end_span(span), argument)
     }
@@ -676,7 +695,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.bump_any(); // advance `switch`
         let discriminant = self.parse_paren_expression();
         let cases = self.parse_normal_list(Kind::LCurly, Kind::RCurly, Self::parse_switch_case);
-        self.ast.statement_switch(self.end_span(span), discriminant, cases)
+        self.ast
+            .statement_switch(self.end_span(span), discriminant, cases)
     }
 
     pub(crate) fn parse_switch_case(&mut self) -> SwitchCase<'a> {
@@ -713,9 +733,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             {
                 // It is a Syntax Error if UsingDeclaration is contained directly within the StatementList of either a CaseClause or DefaultClause.
                 // It is a Syntax Error if AwaitUsingDeclaration is contained directly within the StatementList of either a CaseClause or DefaultClause.
-                self.error(diagnostics::using_declaration_not_allowed_in_switch_bare_case(
-                    stmt.span(),
-                ));
+                self.error(
+                    diagnostics::using_declaration_not_allowed_in_switch_bare_case(stmt.span()),
+                );
             }
             consequent.push(stmt);
         }
@@ -754,7 +774,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.error(diagnostics::expect_catch_finally(range));
         }
 
-        self.ast.statement_try(self.end_span(span), block, handler, finalizer)
+        self.ast
+            .statement_try(self.end_span(span), block, handler, finalizer)
     }
 
     fn parse_catch_clause(&mut self) -> Box<'a, CatchClause<'a>> {
@@ -772,13 +793,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.ast.catch_parameter(
                 Span::new(
                     pattern.span().start,
-                    type_annotation.as_ref().map_or(pattern.span().end, |ta| ta.span.end),
+                    type_annotation
+                        .as_ref()
+                        .map_or(pattern.span().end, |ta| ta.span.end),
                 ),
                 pattern,
                 type_annotation,
             )
         });
-        self.ast.alloc_catch_clause(self.end_span(span), param, body)
+        self.ast
+            .alloc_catch_clause(self.end_span(span), param, body)
     }
 
     /// Section 14.16 Debugger Statement

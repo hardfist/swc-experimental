@@ -1,8 +1,5 @@
 //! Cover Grammar for Destructuring Assignment
 
-use oxc_ast::ast::*;
-use oxc_span::GetSpan;
-
 use crate::{ParserConfig as Config, ParserImpl, diagnostics};
 
 pub trait CoverGrammar<'a, T, C: Config>: Sized {
@@ -141,9 +138,11 @@ impl<'a, C: Config> CoverGrammar<'a, Expression<'a>, C> for AssignmentTargetMayb
         match expr {
             Expression::AssignmentExpression(assignment_expr) => {
                 if assignment_expr.operator != AssignmentOperator::Assign {
-                    p.error(diagnostics::invalid_assignment_target_default_value_operator(
-                        assignment_expr.span,
-                    ));
+                    p.error(
+                        diagnostics::invalid_assignment_target_default_value_operator(
+                            assignment_expr.span,
+                        ),
+                    );
                 }
                 let target = AssignmentTargetWithDefault::cover(assignment_expr.unbox(), p);
                 AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(p.alloc(target))
@@ -160,7 +159,8 @@ impl<'a, C: Config> CoverGrammar<'a, AssignmentExpression<'a>, C>
     for AssignmentTargetWithDefault<'a>
 {
     fn cover(expr: AssignmentExpression<'a>, p: &mut ParserImpl<'a, C>) -> Self {
-        p.ast.assignment_target_with_default(expr.span, expr.left, expr.right)
+        p.ast
+            .assignment_target_with_default(expr.span, expr.left, expr.right)
     }
 }
 
@@ -216,20 +216,26 @@ impl<'a, C: Config> CoverGrammar<'a, ObjectProperty<'a>, C> for AssignmentTarget
                 _ => return p.unexpected(),
             };
             // convert `CoverInitializedName`
-            let init = p.state.cover_initialized_name.remove(&property.span.start).map(|e| e.right);
-            p.ast.assignment_target_property_assignment_target_property_identifier(
-                property.span,
-                binding,
-                init,
-            )
+            let init = p
+                .state
+                .cover_initialized_name
+                .remove(&property.span.start)
+                .map(|e| e.right);
+            p.ast
+                .assignment_target_property_assignment_target_property_identifier(
+                    property.span,
+                    binding,
+                    init,
+                )
         } else {
             let binding = AssignmentTargetMaybeDefault::cover(property.value, p);
-            p.ast.assignment_target_property_assignment_target_property_property(
-                property.span,
-                property.key,
-                binding,
-                property.computed,
-            )
+            p.ast
+                .assignment_target_property_assignment_target_property_property(
+                    property.span,
+                    property.key,
+                    binding,
+                    property.computed,
+                )
         }
     }
 }

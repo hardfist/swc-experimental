@@ -1,8 +1,5 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use oxc_ast::ast::AssignmentExpression;
-use oxc_span::Span;
-
 use crate::cursor::ParserCheckpoint;
 
 pub struct ParserState<'a> {

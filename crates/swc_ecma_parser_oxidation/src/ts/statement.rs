@@ -1,7 +1,3 @@
-use oxc_allocator::{Box, Vec};
-use oxc_ast::ast::*;
-use oxc_span::{FileExtension, GetSpan};
-
 use crate::{
     Context, ParserConfig as Config, ParserImpl, diagnostics,
     js::{FunctionKind, VariableDeclarationParent},
@@ -64,7 +60,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         } else {
             None
         };
-        self.ast.ts_enum_member(self.end_span(span), id, initializer)
+        self.ast
+            .ts_enum_member(self.end_span(span), id, initializer)
     }
 
     fn parse_ts_enum_member_name(&mut self) -> TSEnumMemberName<'a> {
@@ -118,7 +115,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         self.bump_any(); // bump ':'
         let type_annotation = self.parse_ts_type();
-        Some(self.ast.alloc_ts_type_annotation(self.end_span(span), type_annotation))
+        Some(
+            self.ast
+                .alloc_ts_type_annotation(self.end_span(span), type_annotation),
+        )
     }
 
     pub(crate) fn parse_ts_type_alias_declaration(
@@ -168,7 +168,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             diagnostics::modifier_cannot_be_used_here,
         );
 
-        self.ast.declaration_ts_type_alias(span, id, params, ty, modifiers.contains_declare())
+        self.ast
+            .declaration_ts_type_alias(span, id, params, ty, modifiers.contains_declare())
     }
 
     /* ---------------------  Interface  ------------------------ */
@@ -214,7 +215,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         let body_list =
             self.parse_normal_list(Kind::LCurly, Kind::RCurly, Self::parse_ts_type_signature);
-        self.ast.alloc_ts_interface_body(self.end_span(span), body_list)
+        self.ast
+            .alloc_ts_interface_body(self.end_span(span), body_list)
     }
 
     pub(crate) fn parse_ts_type_signature(&mut self) -> TSSignature<'a> {
@@ -349,7 +351,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let (directives, statements) =
             self.context_remove(Context::TopLevel, Self::parse_directives_and_statements);
         self.expect(Kind::RCurly);
-        self.ast.alloc_ts_module_block(self.end_span(span), directives, statements)
+        self.ast
+            .alloc_ts_module_block(self.end_span(span), directives, statements)
     }
 
     fn parse_module_or_namespace_declaration(
@@ -554,11 +557,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let expression = self.parse_simple_unary_expression(lhs_span);
         let span = self.end_span(span);
 
-        if matches!(self.source_type.extension(), Some(FileExtension::Mts | FileExtension::Cts)) {
+        if matches!(
+            self.source_type.extension(),
+            Some(FileExtension::Mts | FileExtension::Cts)
+        ) {
             self.error(diagnostics::jsx_type_assertion_in_mts_cts(span));
         }
 
-        self.ast.expression_ts_type_assertion(span, type_annotation, expression)
+        self.ast
+            .expression_ts_type_assertion(span, type_annotation, expression)
     }
 
     pub(crate) fn parse_ts_import_equals_declaration(
@@ -590,7 +597,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.error(diagnostics::import_equals_can_only_be_used_in_typescript_files(span));
         }
 
-        self.ast.declaration_ts_import_equals(span, identifier, module_reference, import_kind)
+        self.ast
+            .declaration_ts_import_equals(span, identifier, module_reference, import_kind)
     }
 
     /// Parse `TSModuleReference` for `import x = foo` or `import x = foo.bar`.
@@ -608,11 +616,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
 
         let ident = self.parse_identifier_name();
-        let left = self.ast.ts_type_name_identifier_reference(ident.span, ident.name);
+        let left = self
+            .ast
+            .ts_type_name_identifier_reference(ident.span, ident.name);
 
         // Parse qualified name: foo.bar.baz
-        let type_name =
-            if self.at(Kind::Dot) { self.parse_ts_qualified_type_name(span, left) } else { left };
+        let type_name = if self.at(Kind::Dot) {
+            self.parse_ts_qualified_type_name(span, left)
+        } else {
+            left
+        };
 
         // Convert TSTypeName to TSModuleReference
         match type_name {
@@ -632,7 +645,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let this_span = self.end_span(span);
 
         let type_annotation = self.parse_ts_type_annotation();
-        self.ast.ts_this_parameter(self.end_span(span), this_span, type_annotation)
+        self.ast
+            .ts_this_parameter(self.end_span(span), this_span, type_annotation)
     }
 
     pub(crate) fn at_start_of_ts_declaration(&mut self) -> bool {

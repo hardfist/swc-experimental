@@ -1,7 +1,3 @@
-use oxc_allocator::{Box, Vec};
-use oxc_ast::ast::*;
-use oxc_span::{GetSpan, Span};
-
 use super::FunctionKind;
 use crate::{
     Context, ParserConfig as Config, ParserImpl, StatementContext, diagnostics,
@@ -34,11 +30,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.expect(Kind::LCurly);
 
         // Add Return context, remove TopLevel context
-        let (directives, statements) =
-            self.context(Context::Return, Context::TopLevel, Self::parse_directives_and_statements);
+        let (directives, statements) = self.context(
+            Context::Return,
+            Context::TopLevel,
+            Self::parse_directives_and_statements,
+        );
 
         self.expect_closing(Kind::RCurly, opening_span);
-        self.ast.alloc_function_body(self.end_span(span), directives, statements)
+        self.ast
+            .alloc_function_body(self.end_span(span), directives, statements)
     }
 
     pub(crate) fn parse_formal_parameters(
@@ -60,7 +60,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.expect(Kind::RParen);
 
         let formal_parameters =
-            self.ast.alloc_formal_parameters(self.end_span(span), params_kind, list, rest);
+            self.ast
+                .alloc_formal_parameters(self.end_span(span), params_kind, list, rest);
         (this_param, formal_parameters)
     }
 
@@ -68,8 +69,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         &mut self,
         func_kind: FunctionKind,
         opening_span: Span,
-    ) -> (oxc_allocator::Vec<'a, FormalParameter<'a>>, Option<Box<'a, FormalParameterRest<'a>>>)
-    {
+    ) -> (
+        oxc_allocator::Vec<'a, FormalParameter<'a>>,
+        Option<Box<'a, FormalParameterRest<'a>>>,
+    ) {
         let mut list = self.ast.vec();
         let mut rest: Option<Box<'a, FormalParameterRest<'a>>> = None;
         let mut first = true;
@@ -123,12 +126,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
             if self.at(Kind::Dot3) {
                 let rest_element = self.parse_rest_element_for_formal_parameter();
-                let type_annotation =
-                    if self.is_ts { self.parse_ts_type_annotation() } else { None };
+                let type_annotation = if self.is_ts {
+                    self.parse_ts_type_annotation()
+                } else {
+                    None
+                };
 
-                let are_decorators_allowed =
-                    matches!(func_kind, FunctionKind::ClassMethod | FunctionKind::Constructor)
-                        && self.is_ts;
+                let are_decorators_allowed = matches!(
+                    func_kind,
+                    FunctionKind::ClassMethod | FunctionKind::Constructor
+                ) && self.is_ts;
                 if !are_decorators_allowed {
                     for decorator in &decorators {
                         self.error(diagnostics::decorators_are_not_valid_here(decorator.span));
@@ -189,12 +196,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
         // Now parse the initializer if present
         let init = if self.eat(Kind::Eq) {
-            let init =
-                self.context_add(Context::In, ParserImpl::parse_assignment_expression_or_higher);
+            let init = self.context_add(
+                Context::In,
+                ParserImpl::parse_assignment_expression_or_higher,
+            );
             if optional {
-                self.error(diagnostics::a_parameter_cannot_have_question_mark_and_initializer(
-                    pattern.span(),
-                ));
+                self.error(
+                    diagnostics::a_parameter_cannot_have_question_mark_and_initializer(
+                        pattern.span(),
+                    ),
+                );
             }
             Some(init)
         } else {
@@ -206,15 +217,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             || modifiers.contains_override())
             && !pattern.is_binding_identifier()
         {
-            self.error(diagnostics::parameter_property_cannot_be_binding_pattern(Span::new(
-                span,
-                self.prev_token_end,
-            )));
+            self.error(diagnostics::parameter_property_cannot_be_binding_pattern(
+                Span::new(span, self.prev_token_end),
+            ));
         }
 
-        let are_decorators_allowed =
-            matches!(func_kind, FunctionKind::ClassMethod | FunctionKind::Constructor)
-                && self.is_ts;
+        let are_decorators_allowed = matches!(
+            func_kind,
+            FunctionKind::ClassMethod | FunctionKind::Constructor
+        ) && self.is_ts;
         if !are_decorators_allowed {
             for decorator in &decorators {
                 self.error(diagnostics::decorators_are_not_valid_here(decorator.span));
@@ -244,17 +255,28 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         modifiers: &Modifiers,
     ) -> Box<'a, Function<'a>> {
         let ctx = self.ctx;
-        self.ctx = self.ctx.and_in(true).and_await(r#async).and_yield(generator);
+        self.ctx = self
+            .ctx
+            .and_in(true)
+            .and_await(r#async)
+            .and_yield(generator);
         let type_parameters = self.parse_ts_type_parameters();
         let (this_param, params) = self.parse_formal_parameters(func_kind, param_kind);
-        let return_type = if self.is_ts { self.parse_ts_return_type_annotation() } else { None };
+        let return_type = if self.is_ts {
+            self.parse_ts_return_type_annotation()
+        } else {
+            None
+        };
         let body = if self.at(Kind::LCurly) || func_kind == FunctionKind::Expression {
             Some(self.parse_function_body())
         } else {
             None
         };
-        self.ctx =
-            self.ctx.and_in(ctx.has_in()).and_await(ctx.has_await()).and_yield(ctx.has_yield());
+        self.ctx = self
+            .ctx
+            .and_in(ctx.has_in())
+            .and_await(ctx.has_await())
+            .and_yield(ctx.has_yield());
         if (!self.is_ts || matches!(func_kind, FunctionKind::ObjectMethod)) && body.is_none() {
             return self.fatal_error(diagnostics::expect_function_body(self.end_span(span)));
         }
@@ -289,7 +311,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             && modifiers.contains_declare()
             && let Some(body) = &body
         {
-            self.error(diagnostics::implementation_in_ambient(Span::empty(body.span.start)));
+            self.error(diagnostics::implementation_in_ambient(Span::empty(
+                body.span.start,
+            )));
         }
         self.verify_modifiers(
             modifiers,
@@ -463,7 +487,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             }
         }
 
-        self.ast.expression_yield(self.end_span(span), delegate, argument)
+        self.ast
+            .expression_yield(self.end_span(span), delegate, argument)
     }
 
     // id: None - for AnonymousDefaultExportedFunctionDeclaration

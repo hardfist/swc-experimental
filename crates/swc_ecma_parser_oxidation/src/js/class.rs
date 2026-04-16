@@ -1,8 +1,3 @@
-use oxc_allocator::{Box, Vec};
-use oxc_ast::ast::*;
-use oxc_ecmascript::PropName;
-use oxc_span::{GetSpan, Span};
-
 use crate::{
     Context, ParserConfig as Config, ParserImpl, StatementContext, diagnostics,
     lexer::Kind,
@@ -40,7 +35,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         modifiers: &Modifiers,
         decorators: Vec<'a, Decorator<'a>>,
     ) -> Box<'a, Class<'a>> {
-        self.parse_class(start_span, ClassType::ClassDeclaration, modifiers, decorators)
+        self.parse_class(
+            start_span,
+            ClassType::ClassDeclaration,
+            modifiers,
+            decorators,
+        )
     }
 
     /// Section [Class Definitions](https://tc39.es/ecma262/#prod-ClassExpression)
@@ -79,7 +79,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             None
         };
 
-        let type_parameters = if self.is_ts { self.parse_ts_type_parameters() } else { None };
+        let type_parameters = if self.is_ts {
+            self.parse_ts_type_parameters()
+        } else {
+            None
+        };
         let (extends, implements) = self.parse_heritage_clause();
         let mut super_class = None;
         let mut super_type_parameters = None;
@@ -90,7 +94,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             super_class = Some(first_extends.expression);
             super_type_parameters = first_extends.type_arguments;
             for extend in extends {
-                self.error(diagnostics::classes_can_only_extend_single_class(extend.span));
+                self.error(diagnostics::classes_can_only_extend_single_class(
+                    extend.span,
+                ));
             }
         }
         let body = self.parse_class_body();
@@ -119,7 +125,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
     pub(crate) fn parse_heritage_clause(
         &mut self,
-    ) -> (Option<Vec<'a, TSInterfaceHeritage<'a>>>, Option<ImplementsWithKeywordSpan<'a>>) {
+    ) -> (
+        Option<Vec<'a, TSInterfaceHeritage<'a>>>,
+        Option<ImplementsWithKeywordSpan<'a>>,
+    ) {
         let mut extends = None;
         let mut implements: Option<(Span, Vec<'a, TSClassImplements<'a>>)> = None;
 
@@ -206,7 +215,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             }
             Some(Self::parse_class_element(p))
         });
-        self.ast.alloc_class_body(self.end_span(span), class_elements)
+        self.ast
+            .alloc_class_body(self.end_span(span), class_elements)
     }
 
     fn parse_class_element(&mut self) -> ClassElement<'a> {
@@ -355,7 +365,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 if private_ident.name == "constructor" {
                     self.error(diagnostics::private_name_constructor(private_ident.span));
                 }
-                (PropertyKey::PrivateIdentifier(self.alloc(private_ident)), false)
+                (
+                    PropertyKey::PrivateIdentifier(self.alloc(private_ident)),
+                    false,
+                )
             }
             _ => self.parse_property_name(),
         }
@@ -365,9 +378,13 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     ///    `StatementList`[~Yield, +Await, ~Return]
     fn parse_class_static_block(&mut self, span: u32) -> ClassElement<'a> {
         self.bump_any(); // bump `static`
-        let block =
-            self.context(Context::Await, Context::Yield | Context::Return, Self::parse_block);
-        self.ast.class_element_static_block(self.end_span(span), block.unbox().body)
+        let block = self.context(
+            Context::Await,
+            Context::Yield | Context::Return,
+            Self::parse_block,
+        );
+        self.ast
+            .class_element_static_block(self.end_span(span), block.unbox().body)
     }
 
     /// <https://github.com/tc39/proposal-decorators>
@@ -380,8 +397,14 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         modifiers: &Modifiers,
         decorators: Vec<'a, Decorator<'a>>,
     ) -> ClassElement<'a> {
-        let type_annotation = if self.is_ts { self.parse_ts_type_annotation() } else { None };
-        let value = self.eat(Kind::Eq).then(|| self.parse_assignment_expression_or_higher());
+        let type_annotation = if self.is_ts {
+            self.parse_ts_type_annotation()
+        } else {
+            None
+        };
+        let value = self
+            .eat(Kind::Eq)
+            .then(|| self.parse_assignment_expression_or_higher());
         self.asi();
         let r#type = if modifiers.contains(ModifierKind::Abstract) {
             AccessorPropertyType::TSAbstractAccessorProperty
@@ -562,7 +585,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let definite = self.eat(Kind::Bang);
 
         if definite && let Some(optional_span) = optional_span {
-            self.error(diagnostics::optional_definite_property(optional_span.expand_right(1)));
+            self.error(diagnostics::optional_definite_property(
+                optional_span.expand_right(1),
+            ));
         }
 
         if modifiers.contains(ModifierKind::Accessor) {
@@ -631,11 +656,19 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         modifiers: &Modifiers,
         decorators: Vec<'a, Decorator<'a>>,
     ) -> ClassElement<'a> {
-        let type_annotation = if self.is_ts { self.parse_ts_type_annotation() } else { None };
+        let type_annotation = if self.is_ts {
+            self.parse_ts_type_annotation()
+        } else {
+            None
+        };
         // Initializer[+In, ?Yield, ?Await]opt
-        let initializer = self
-            .eat(Kind::Eq)
-            .then(|| self.context(Context::In, Context::Yield | Context::Await, Self::parse_expr));
+        let initializer = self.eat(Kind::Eq).then(|| {
+            self.context(
+                Context::In,
+                Context::Yield | Context::Await,
+                Self::parse_expr,
+            )
+        });
 
         // Handle trailing `;` or newline
         let cur_token = self.cur_token();
@@ -666,7 +699,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 let span = name.span();
                 (&self.source_text[span], span)
             });
-            self.error(diagnostics::abstract_property_cannot_have_initializer(name, span));
+            self.error(diagnostics::abstract_property_cannot_have_initializer(
+                name, span,
+            ));
         }
         if self.ctx.has_ambient()
             && let Some(initializer) = &initializer
@@ -724,7 +759,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     self.error(diagnostics::static_prototype(span));
                 }
             } else if name == "constructor" {
-                if matches!(method.kind, MethodDefinitionKind::Get | MethodDefinitionKind::Set) {
+                if matches!(
+                    method.kind,
+                    MethodDefinitionKind::Get | MethodDefinitionKind::Set
+                ) {
                     self.error(diagnostics::constructor_getter_setter(span));
                 }
                 if method.value.r#async {
@@ -739,7 +777,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if self.ctx.has_ambient()
             && let Some(body) = &method.value.body
         {
-            self.error(diagnostics::implementation_in_ambient(Span::empty(body.span.start)));
+            self.error(diagnostics::implementation_in_ambient(Span::empty(
+                body.span.start,
+            )));
         }
     }
 
@@ -756,7 +796,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 let span = method.key.span();
                 (&self.source_text[span], span)
             });
-            self.error(diagnostics::abstract_accessor_cannot_have_implementation(name, span));
+            self.error(diagnostics::abstract_accessor_cannot_have_implementation(
+                name, span,
+            ));
         }
     }
 
@@ -768,7 +810,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 let span = method.key.span();
                 (&self.source_text[span], span)
             });
-            self.error(diagnostics::abstract_method_cannot_have_implementation(name, span));
+            self.error(diagnostics::abstract_method_cannot_have_implementation(
+                name, span,
+            ));
         }
     }
 

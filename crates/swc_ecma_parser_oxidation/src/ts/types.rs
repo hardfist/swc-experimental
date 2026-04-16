@@ -1,8 +1,3 @@
-use oxc_allocator::{Box, Vec};
-use oxc_ast::{NONE, ast::*};
-use oxc_span::GetSpan;
-use oxc_syntax::operator::UnaryOperator;
-
 use crate::{
     Context, ParserConfig as Config, ParserImpl, diagnostics,
     lexer::Kind,
@@ -53,7 +48,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let return_type = {
             let return_type_span = self.start_span();
             let return_type = self.parse_return_type();
-            self.ast.ts_type_annotation(self.end_span(return_type_span), return_type)
+            self.ast
+                .ts_type_annotation(self.end_span(return_type_span), return_type)
         };
 
         let span = self.end_span(span);
@@ -70,7 +66,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 return_type,
             )
         } else {
-            self.ast.ts_type_function_type(span, type_parameters, this_param, params, return_type)
+            self.ast
+                .ts_type_function_type(span, type_parameters, this_param, params, return_type)
         }
     }
 
@@ -185,7 +182,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if params.is_empty() {
             self.error(diagnostics::ts_empty_type_parameter_list(span));
         }
-        (Some(self.ast.alloc_ts_type_parameter_declaration(span, params)), trailing_comma.is_some())
+        (
+            Some(self.ast.alloc_ts_type_parameter_declaration(span, params)),
+            trailing_comma.is_some(),
+        )
     }
 
     pub(crate) fn parse_ts_implements_clause(&mut self) -> Vec<'a, TSClassImplements<'a>> {
@@ -289,23 +289,28 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         {
             self.error(diagnostics::readonly_in_array_or_tuple_type(operator_span));
         }
-        self.ast.ts_type_type_operator_type(self.end_span(span), operator, ty)
+        self.ast
+            .ts_type_type_operator_type(self.end_span(span), operator, ty)
     }
 
     fn parse_infer_type(&mut self) -> TSType<'a> {
         let span = self.start_span();
         self.bump_any(); // bump `infer`
         let type_parameter = self.parse_type_parameter_of_infer_type();
-        self.ast.ts_type_infer_type(self.end_span(span), type_parameter)
+        self.ast
+            .ts_type_infer_type(self.end_span(span), type_parameter)
     }
 
     fn parse_type_parameter_of_infer_type(&mut self) -> Box<'a, TSTypeParameter<'a>> {
         let span = self.start_span();
         let name = self.parse_binding_identifier();
-        let constraint = self.try_parse(Self::try_parse_constraint_of_infer_type).unwrap_or(None);
+        let constraint = self
+            .try_parse(Self::try_parse_constraint_of_infer_type)
+            .unwrap_or(None);
         let span = self.end_span(span);
 
-        self.ast.alloc_ts_type_parameter(span, name, constraint, None, false, false, false)
+        self.ast
+            .alloc_ts_type_parameter(span, name, constraint, None, false, false, false)
     }
 
     fn parse_postfix_type_or_higher(&mut self) -> TSType<'a> {
@@ -622,7 +627,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.expect(Kind::In);
         let constraint = self.parse_ts_type();
 
-        let name_type = if self.eat(Kind::As) { Some(self.parse_ts_type()) } else { None };
+        let name_type = if self.eat(Kind::As) {
+            Some(self.parse_ts_type())
+        } else {
+            None
+        };
         self.expect(Kind::RBrack);
 
         let optional = match self.cur_kind() {
@@ -662,7 +671,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         let member_list =
             self.parse_normal_list(Kind::LCurly, Kind::RCurly, Self::parse_ts_type_signature);
-        self.ast.ts_type_type_literal(self.end_span(span), member_list)
+        self.ast
+            .ts_type_type_literal(self.end_span(span), member_list)
     }
 
     fn parse_type_query(&mut self) -> TSType<'a> {
@@ -681,7 +691,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             };
             (entity_name, type_arguments)
         };
-        self.ast.ts_type_type_query(self.end_span(span), entity_name, type_arguments)
+        self.ast
+            .ts_type_type_query(self.end_span(span), entity_name, type_arguments)
     }
 
     fn parse_this_type_predicate(&mut self, span: u32, this_ty: TSThisType) -> TSType<'a> {
@@ -753,7 +764,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             _ => unreachable!("parse_template_literal"),
         }
 
-        self.ast.ts_type_template_literal_type(self.end_span(span), quasis, types)
+        self.ast
+            .ts_type_template_literal_type(self.end_span(span), quasis, types)
     }
 
     fn parse_asserts_type_predicate(&mut self, asserts_start_span: u32) -> TSType<'a> {
@@ -781,14 +793,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         let type_name = self.parse_ts_type_name();
         let type_parameters = self.parse_type_arguments_of_type_reference();
-        self.ast.ts_type_type_reference(self.end_span(span), type_name, type_parameters)
+        self.ast
+            .ts_type_type_reference(self.end_span(span), type_name, type_parameters)
     }
 
     fn parse_ts_implement_name(&mut self) -> TSClassImplements<'a> {
         let span = self.start_span();
         let type_name = self.parse_ts_type_name();
         let type_parameters = self.parse_type_arguments_of_type_reference();
-        self.ast.ts_class_implements(self.end_span(span), type_name, type_parameters)
+        self.ast
+            .ts_class_implements(self.end_span(span), type_name, type_parameters)
     }
 
     pub(crate) fn parse_ts_type_name(&mut self) -> TSTypeName<'a> {
@@ -798,9 +812,14 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.ast.ts_type_name_this_expression(self.end_span(span))
         } else {
             let ident = self.parse_identifier_name();
-            self.ast.ts_type_name_identifier_reference(ident.span, ident.name)
+            self.ast
+                .ts_type_name_identifier_reference(ident.span, ident.name)
         };
-        if self.at(Kind::Dot) { self.parse_ts_qualified_type_name(span, left) } else { left }
+        if self.at(Kind::Dot) {
+            self.parse_ts_qualified_type_name(span, left)
+        } else {
+            left
+        }
     }
 
     pub(crate) fn parse_ts_qualified_type_name(
@@ -810,7 +829,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     ) -> TSTypeName<'a> {
         while self.eat(Kind::Dot) {
             let right = self.parse_identifier_name();
-            left_name = self.ast.ts_type_name_qualified_name(self.end_span(span), left_name, right);
+            left_name = self
+                .ast
+                .ts_type_name_qualified_name(self.end_span(span), left_name, right);
         }
         left_name
     }
@@ -926,10 +947,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     }
                 {
                     if let Some(seen_span) = seen_rest_span {
-                        me.error(diagnostics::rest_element_cannot_follow_another_rest_element(
-                            seen_span,
-                            tuple.span(),
-                        ));
+                        me.error(
+                            diagnostics::rest_element_cannot_follow_another_rest_element(
+                                seen_span,
+                                tuple.span(),
+                            ),
+                        );
                     }
                     seen_rest_span = Some(tuple.span());
                 }
@@ -940,10 +963,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     _ => false,
                 } && let Some(seen_optional_span) = seen_optional_span
                 {
-                    me.error(diagnostics::required_element_cannot_follow_optional_element(
-                        tuple.span(),
-                        seen_optional_span,
-                    ));
+                    me.error(
+                        diagnostics::required_element_cannot_follow_optional_element(
+                            tuple.span(),
+                            seen_optional_span,
+                        ),
+                    );
                 }
 
                 if match &tuple {
@@ -984,7 +1009,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             let tuple_element = self.convert_type_to_tuple_element(ty);
             let member_span = self.end_span(member_span_start);
             let named_tuple_member =
-                self.ast.ts_type_named_tuple_member(member_span, label, tuple_element, optional);
+                self.ast
+                    .ts_type_named_tuple_member(member_span, label, tuple_element, optional);
             if rest_after_tuple_member_name {
                 self.error(diagnostics::rest_after_tuple_member_name(
                     self.end_span(type_span_start),
@@ -1000,14 +1026,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 if optional {
                     self.error(diagnostics::optional_and_rest_tuple_member(span));
                 }
-                self.ast.ts_tuple_element_rest_type(span, named_tuple_member)
+                self.ast
+                    .ts_tuple_element_rest_type(span, named_tuple_member)
             } else {
                 TSTupleElement::from(named_tuple_member)
             }
         } else {
             let ty = self.parse_ts_type();
             if is_rest_type {
-                self.ast.ts_tuple_element_rest_type(self.end_span(span_start), ty)
+                self.ast
+                    .ts_tuple_element_rest_type(self.end_span(span_start), ty)
             } else {
                 self.convert_type_to_tuple_element(ty)
             }
@@ -1023,7 +1051,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     fn convert_type_to_tuple_element(&self, ty: TSType<'a>) -> TSTupleElement<'a> {
         if let TSType::JSDocNullableType(ty) = ty {
             if ty.postfix {
-                self.ast.ts_tuple_element_optional_type(ty.span, ty.unbox().type_annotation)
+                self.ast
+                    .ts_tuple_element_optional_type(ty.span, ty.unbox().type_annotation)
             } else {
                 TSTupleElement::JSDocNullableType(ty)
             }
@@ -1088,11 +1117,17 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.ast.string_literal(span, "", None)
         };
 
-        let options =
-            if self.eat(Kind::Comma) { Some(self.parse_ts_import_type_options()) } else { None };
+        let options = if self.eat(Kind::Comma) {
+            Some(self.parse_ts_import_type_options())
+        } else {
+            None
+        };
         self.expect(Kind::RParen);
-        let qualifier =
-            if self.eat(Kind::Dot) { Some(self.parse_ts_import_type_qualifier()) } else { None };
+        let qualifier = if self.eat(Kind::Dot) {
+            Some(self.parse_ts_import_type_qualifier())
+        } else {
+            None
+        };
         let type_arguments = self.parse_type_arguments_of_type_reference();
         self.ast.alloc_ts_import_type(
             self.end_span(span),
@@ -1106,12 +1141,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     fn parse_ts_import_type_qualifier(&mut self) -> TSImportTypeQualifier<'a> {
         let span = self.start_span();
         let ident = self.parse_identifier_name();
-        let mut left = self.ast.ts_import_type_qualifier_identifier(ident.span, ident.name);
+        let mut left = self
+            .ast
+            .ts_import_type_qualifier_identifier(ident.span, ident.name);
 
         while self.eat(Kind::Dot) {
             let right = self.parse_identifier_name();
             left =
-                self.ast.ts_import_type_qualifier_qualified_name(self.end_span(span), left, right);
+                self.ast
+                    .ts_import_type_qualifier_qualified_name(self.end_span(span), left, right);
         }
 
         left
@@ -1138,7 +1176,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let key_name = self.cur_string();
         let with_key_span = self.start_span();
         self.bump_any();
-        let with_key = self.ast.identifier_name(self.end_span(with_key_span), key_name);
+        let with_key = self
+            .ast
+            .identifier_name(self.end_span(with_key_span), key_name);
 
         self.expect(Kind::Colon);
 
@@ -1162,13 +1202,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             false,
         );
 
-        let outer_properties = self.ast.vec1(ObjectPropertyKind::ObjectProperty(with_property));
+        let outer_properties = self
+            .ast
+            .vec1(ObjectPropertyKind::ObjectProperty(with_property));
 
         // Allow optional trailing comma: `{ with: { type: "json" }, }`
         let _ = self.eat(Kind::Comma);
 
         self.expect(Kind::RCurly);
-        self.ast.alloc_object_expression(self.end_span(span), outer_properties)
+        self.ast
+            .alloc_object_expression(self.end_span(span), outer_properties)
     }
 
     /// Parse TypeScript import type attributes object: `{ type: "json" }`
@@ -1204,7 +1247,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             // Check for computed property
             if self.at(Kind::LBrack) {
                 let bracket_span = self.cur_token().span();
-                self.error(diagnostics::ts_import_type_options_invalid_key(bracket_span));
+                self.error(diagnostics::ts_import_type_options_invalid_key(
+                    bracket_span,
+                ));
                 // Parse as computed to recover
                 self.bump_any();
                 self.parse_assignment_expression_or_higher();
@@ -1242,15 +1287,17 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.expect(Kind::Colon);
             let value = self.parse_assignment_expression_or_higher();
 
-            properties.push(ObjectPropertyKind::ObjectProperty(self.ast.alloc_object_property(
-                self.end_span(prop_span),
-                PropertyKind::Init,
-                key,
-                value,
-                false,
-                false,
-                false,
-            )));
+            properties.push(ObjectPropertyKind::ObjectProperty(
+                self.ast.alloc_object_property(
+                    self.end_span(prop_span),
+                    PropertyKind::Init,
+                    key,
+                    value,
+                    false,
+                    false,
+                    false,
+                ),
+            ));
         }
 
         self.expect(Kind::RCurly);
@@ -1276,12 +1323,18 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
         let span = self.start_span();
         let return_type = self.parse_return_type();
-        Some(self.ast.alloc_ts_type_annotation(self.end_span(span), return_type))
+        Some(
+            self.ast
+                .alloc_ts_type_annotation(self.end_span(span), return_type),
+        )
     }
 
     fn parse_return_type(&mut self) -> TSType<'a> {
         self.bump_any();
-        self.context_remove(Context::DisallowConditionalTypes, Self::parse_type_or_type_predicate)
+        self.context_remove(
+            Context::DisallowConditionalTypes,
+            Self::parse_type_or_type_predicate,
+        )
     }
 
     fn parse_type_or_type_predicate(&mut self) -> TSType<'a> {
@@ -1370,7 +1423,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.parse_type_member_semicolon();
 
         if let Some(this_param) = &this_param {
-            self.error(diagnostics::accessor_cannot_have_this_parameter(this_param.span));
+            self.error(diagnostics::accessor_cannot_have_this_parameter(
+                this_param.span,
+            ));
         }
 
         match kind {
@@ -1381,9 +1436,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             }
             TSMethodSignatureKind::Set => {
                 if let Some(return_type) = return_type.as_ref() {
-                    self.error(diagnostics::a_set_accessor_cannot_have_a_return_type_annotation(
-                        return_type.span,
-                    ));
+                    self.error(
+                        diagnostics::a_set_accessor_cannot_have_a_return_type_annotation(
+                            return_type.span,
+                        ),
+                    );
                 }
                 if let Some(rest) = &params.rest {
                     self.error(diagnostics::setter_with_rest_parameter(rest.span));
@@ -1483,11 +1540,14 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
         self.expect(Kind::RBrack);
         if params.len() != 1 {
-            self.error(diagnostics::index_signature_one_parameter(self.end_span(span)));
+            self.error(diagnostics::index_signature_one_parameter(
+                self.end_span(span),
+            ));
         }
         let Some(type_annotation) = self.parse_ts_type_annotation() else {
-            return self
-                .fatal_error(diagnostics::index_signature_type_annotation(self.end_span(span)));
+            return self.fatal_error(diagnostics::index_signature_type_annotation(
+                self.end_span(span),
+            ));
         };
         self.parse_type_member_semicolon();
         self.ast.alloc_ts_index_signature(
@@ -1513,12 +1573,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         let name = self.parse_identifier_name().name;
         if self.at(Kind::Question) {
-            self.error(diagnostics::index_signature_question_mark(self.cur_token().span()));
+            self.error(diagnostics::index_signature_question_mark(
+                self.cur_token().span(),
+            ));
             self.bump_any();
         }
         let type_annotation = self.parse_ts_type_annotation();
         if let Some(type_annotation) = type_annotation {
-            self.ast.ts_index_signature_name(self.end_span(span), name, type_annotation)
+            self.ast
+                .ts_index_signature_name(self.end_span(span), name, type_annotation)
         } else {
             self.unexpected()
         }
@@ -1545,7 +1608,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let span = self.start_span();
         self.bump_any(); // bump `!`
         let ty = self.parse_non_array_type();
-        self.ast.ts_type_js_doc_non_nullable_type(self.end_span(span), ty, /* postfix */ false)
+        self.ast
+            .ts_type_js_doc_non_nullable_type(self.end_span(span), ty, /* postfix */ false)
     }
 
     fn is_binary_operator(&self) -> bool {
@@ -1583,7 +1647,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             | Kind::Slash
             | Kind::SlashEq => true,
             Kind::Import => {
-                matches!(self.lexer.peek_token().kind(), Kind::LParen | Kind::LAngle | Kind::Dot)
+                matches!(
+                    self.lexer.peek_token().kind(),
+                    Kind::LParen | Kind::LAngle | Kind::Dot
+                )
             }
             _ => false,
         }

@@ -1,5 +1,3 @@
-use oxc_syntax::line_terminator::is_line_terminator;
-
 use crate::{config::LexerConfig as Config, diagnostics};
 
 use super::{Kind, Lexer, RegExpFlags, Token};

@@ -5,11 +5,6 @@ use std::{
     num::NonZeroU16,
 };
 
-use oxc_ast::ast::TSAccessibility;
-use oxc_data_structures::fieldless_enum;
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_span::Span;
-
 use crate::{ParserConfig as Config, ParserImpl, diagnostics, lexer::Kind};
 
 #[derive(Debug)]
@@ -402,7 +397,10 @@ mod modifier_kinds {
             // Check that `Private`, `Protected`, and `Public` have discriminants in a tightly packed range
             // i.e. they are one after another
             const MIN_DISCRIMINANT: usize = min(
-                min(ModifierKind::Private as usize, ModifierKind::Protected as usize),
+                min(
+                    ModifierKind::Private as usize,
+                    ModifierKind::Protected as usize,
+                ),
                 ModifierKind::Public as usize,
             );
             const _: () = {
@@ -501,7 +499,11 @@ impl<C: Config> ParserImpl<'_, C> {
 
     fn get_modifier(&mut self) -> Option<ModifierKind> {
         let modifier_kind = ModifierKind::try_from(self.cur_kind()).ok()?;
-        if self.lookahead(Self::get_modifier_worker) { Some(modifier_kind) } else { None }
+        if self.lookahead(Self::get_modifier_worker) {
+            Some(modifier_kind)
+        } else {
+            None
+        }
     }
 
     fn get_modifier_worker(&mut self) -> bool {
@@ -584,12 +586,17 @@ impl<C: Config> ParserImpl<'_, C> {
     }
 
     pub(crate) fn parse_contextual_modifier(&mut self, kind: Kind) -> bool {
-        self.at(kind) && self.try_parse(Self::next_token_can_follow_modifier).is_some()
+        self.at(kind)
+            && self
+                .try_parse(Self::next_token_can_follow_modifier)
+                .is_some()
     }
 
     fn parse_any_contextual_modifier(&mut self) -> bool {
         self.cur_kind().is_modifier_kind()
-            && self.try_parse(Self::next_token_can_follow_modifier).is_some()
+            && self
+                .try_parse(Self::next_token_can_follow_modifier)
+                .is_some()
     }
 
     pub(crate) fn next_token_can_follow_modifier(&mut self) {
@@ -651,7 +658,10 @@ static ILLEGAL_PRECEDING_MODIFIERS: [ModifierKinds; ModifierKind::VARIANTS.len()
         let kind = ModifierKind::VARIANTS[i];
 
         let illegal_kinds = get_illegal_preceding_modifiers(kind);
-        assert!(illegal_kinds.contains(kind), "Same modifier twice is always illegal");
+        assert!(
+            illegal_kinds.contains(kind),
+            "Same modifier twice is always illegal"
+        );
         illegal[kind as usize] = illegal_kinds;
 
         i += 1;
@@ -758,7 +768,10 @@ impl<C: Config> ParserImpl<'_, C> {
         // If multiple illegal kinds, it's arbitrary which one the error is raised for.
         let illegal_kinds = illegal_preceding_modifier_kinds.intersection(existing_kinds);
         let illegal_kind = illegal_kinds.iter().next().unwrap();
-        self.error(diagnostics::modifier_must_precede_other_modifier(modifier, illegal_kind));
+        self.error(diagnostics::modifier_must_precede_other_modifier(
+            modifier,
+            illegal_kind,
+        ));
     }
 
     #[inline]
@@ -814,7 +827,6 @@ const fn min(a: usize, b: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use oxc_ast::ast::TSAccessibility;
 
     use super::{ModifierKind, ModifierKinds};
 

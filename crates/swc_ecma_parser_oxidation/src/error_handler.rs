@@ -1,9 +1,5 @@
 //! Code related to error handling.
 
-use oxc_allocator::Dummy;
-use oxc_diagnostics::OxcDiagnostic;
-use oxc_span::Span;
-
 use crate::{ParserConfig as Config, ParserImpl, diagnostics, lexer::Kind};
 
 /// Fatal parsing error.
@@ -81,7 +77,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     pub(crate) fn set_fatal_error(&mut self, error: OxcDiagnostic) {
         if self.fatal_error.is_none() {
             self.lexer.advance_to_end();
-            self.fatal_error = Some(FatalError { error, errors_len: self.errors.len() });
+            self.fatal_error = Some(FatalError {
+                error,
+                errors_len: self.errors.len(),
+            });
         }
     }
 

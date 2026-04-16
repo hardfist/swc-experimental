@@ -1,11 +1,5 @@
 use std::cmp::max;
 
-use oxc_allocator::StringBuilder;
-use oxc_span::Span;
-use oxc_syntax::identifier::{
-    is_identifier_part, is_identifier_part_unicode, is_identifier_start_unicode,
-};
-
 use crate::{config::LexerConfig as Config, diagnostics};
 
 use super::{
@@ -296,7 +290,10 @@ impl<'a, C: Config> Lexer<'a, C> {
         // No identifier found
         let start = self.offset();
         let c = self.consume_char();
-        self.error(diagnostics::invalid_character(c, Span::new(start, self.offset())));
+        self.error(diagnostics::invalid_character(
+            c,
+            Span::new(start, self.offset()),
+        ));
         self.advance_to_end();
         Kind::Eof
     }

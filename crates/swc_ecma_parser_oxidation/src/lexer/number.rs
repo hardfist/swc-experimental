@@ -9,19 +9,22 @@ use cow_utils::CowUtils;
 use num_bigint::BigInt;
 use num_traits::Num;
 
-use oxc_allocator::Allocator;
-use oxc_span::{Str, format_str};
-
 use super::kind::Kind;
 
 pub fn parse_int(s: &str, kind: Kind, has_sep: bool) -> Result<f64, &'static str> {
     match kind {
-        Kind::Decimal => {
-            Ok(if has_sep { parse_decimal_with_underscores(s) } else { parse_decimal(s) })
-        }
+        Kind::Decimal => Ok(if has_sep {
+            parse_decimal_with_underscores(s)
+        } else {
+            parse_decimal(s)
+        }),
         Kind::Binary => {
             let s = &s[2..];
-            Ok(if has_sep { parse_binary_with_underscores(s) } else { parse_binary(s) })
+            Ok(if has_sep {
+                parse_binary_with_underscores(s)
+            } else {
+                parse_binary(s)
+            })
         }
         Kind::Octal => {
             // Octals always begin with `0`. Trim off leading `0`, `0o` or `0O`.
@@ -33,18 +36,30 @@ pub fn parse_int(s: &str, kind: Kind, has_sep: bool) -> Result<f64, &'static str
             } else {
                 &s[1..] // legacy octal
             };
-            Ok(if has_sep { parse_octal_with_underscores(s) } else { parse_octal(s) })
+            Ok(if has_sep {
+                parse_octal_with_underscores(s)
+            } else {
+                parse_octal(s)
+            })
         }
         Kind::Hex => {
             let s = &s[2..];
-            Ok(if has_sep { parse_hex_with_underscores(s) } else { parse_hex(s) })
+            Ok(if has_sep {
+                parse_hex_with_underscores(s)
+            } else {
+                parse_hex(s)
+            })
         }
         _ => unreachable!(),
     }
 }
 
 pub fn parse_float(s: &str, has_sep: bool) -> Result<f64, &'static str> {
-    let s = if has_sep { s.cow_replace('_', "") } else { Cow::Borrowed(s) };
+    let s = if has_sep {
+        s.cow_replace('_', "")
+    } else {
+        Cow::Borrowed(s)
+    };
     debug_assert!(!s.contains('_'));
     s.parse::<f64>().map_err(|_| "invalid float")
 }
@@ -398,7 +413,11 @@ pub fn parse_big_int<'a>(
     has_sep: bool,
     allocator: &'a Allocator,
 ) -> Str<'a> {
-    let s = if has_sep { s.cow_replace('_', "") } else { Cow::Borrowed(s) };
+    let s = if has_sep {
+        s.cow_replace('_', "")
+    } else {
+        Cow::Borrowed(s)
+    };
     debug_assert!(!s.contains('_'));
 
     let radix = match kind {
@@ -511,7 +530,10 @@ mod test {
     #[test]
     fn test_large_number_of_leading_zeros() {
         assert_all_ints_eq(
-            vec![("000000000000000000000000000000000000000000000000000000001", 1)],
+            vec![(
+                "000000000000000000000000000000000000000000000000000000001",
+                1,
+            )],
             Kind::Decimal,
             false,
         );
