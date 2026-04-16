@@ -5,7 +5,7 @@ use std::{
     num::NonZeroU16,
 };
 
-use crate::{ParserConfig as Config, ParserImpl, diagnostics, lexer::Kind};
+use crate::{ParserConfig as Config, ParserImpl, diagnostics, fieldless_enum, lexer::Kind};
 
 #[derive(Debug)]
 pub struct Modifier {

@@ -209,6 +209,8 @@ fieldless_enum! {
 #[allow(clippy::enum_glob_use, clippy::allow_attributes)]
 use Kind::*;
 
+use crate::fieldless_enum;
+
 impl Kind {
     #[inline]
     pub const fn is_eof(self) -> bool {
