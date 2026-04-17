@@ -2049,6 +2049,8 @@ dependencies = [
  "num-traits",
  "rustc-hash",
  "seq-macro",
+ "swc_core",
+ "swc_experimental_ecma_ast",
 ]
 
 [[package]]

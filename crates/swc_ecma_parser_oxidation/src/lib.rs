@@ -67,7 +67,6 @@
 pub mod config;
 mod context;
 mod cursor;
-mod data_structures;
 mod error_handler;
 mod external;
 mod modifiers;
